@@ -1,38 +1,22 @@
 import { useState } from 'react';
 import GlassCard from '../../../components/common/GlassCard';
+import PageBar, { RefreshButton } from '../../../components/common/PageBar';
 import Button from '../../../components/common/Button';
-import { DollarSign, CreditCard, RefreshCw, Download } from '../../../components/icons';
+import { CreditCard, Download } from '../../../components/icons';
 
 const PaymentsPage = () => {
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <GlassCard variant="standard">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <div className="p-3 bg-gradient-to-br from-purple-400 to-pink-500 rounded-xl shadow-lg">
-              <DollarSign className="w-8 h-8 text-white" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">
-                Payment Management
-              </h1>
-              <p className="text-slate-600 dark:text-slate-400 mt-1">
-                Financial transactions and revenue tracking
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button variant="glass-secondary" onClick={() => window.location.reload()}>
-              <RefreshCw className="w-4 h-4" />
-            </Button>
+      <PageBar
+        actions={
+          <>
+            <RefreshButton onClick={() => window.location.reload()} label="Refresh payments" />
             <Button variant="primary" className="flex items-center gap-2">
-              <Download className="w-4 h-4" />
-              Export Report
+              <Download className="w-4 h-4" /> Export report
             </Button>
-          </div>
-        </div>
-      </GlassCard>
+          </>
+        }
+      />
 
       {/* Coming Soon */}
       <GlassCard variant="standard">

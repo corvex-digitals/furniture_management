@@ -25,8 +25,8 @@ const AuditLogStats = ({ stats, loading }) => {
       title: 'Total Logs',
       value: stats.totalLogs.toLocaleString(),
       icon: Activity,
-      gradient: 'from-cyan-500 to-blue-600',
-      bgGradient: 'from-cyan-500/10 to-blue-600/10',
+      gradient: 'from-brand-500 to-brand-600',
+      bgGradient: 'from-brand-500/10 to-brand-600/10',
     },
     {
       title: 'Successful',
@@ -46,8 +46,8 @@ const AuditLogStats = ({ stats, loading }) => {
       title: 'Actions Tracked',
       value: stats.actionStats.length,
       icon: TrendingUp,
-      gradient: 'from-purple-500 to-pink-600',
-      bgGradient: 'from-purple-500/10 to-pink-600/10',
+      gradient: 'from-brand-500 to-brand-600',
+      bgGradient: 'from-brand-500/10 to-brand-600/10',
     },
   ];
 
@@ -56,10 +56,10 @@ const AuditLogStats = ({ stats, loading }) => {
       {statCards.map((stat, index) => (
         <div
           key={index}
-          className={`bg-gradient-to-br ${stat.bgGradient} backdrop-blur-sm border border-slate-700 rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105`}
+          className={` ${stat.bgGradient} border border-slate-700 rounded-xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 hover:scale-105`}
         >
           <div className="flex items-center justify-between mb-4">
-            <div className={`p-3 bg-gradient-to-br ${stat.gradient} rounded-lg shadow-lg`}>
+            <div className={`p-3 ${stat.gradient} rounded-lg shadow-sm`}>
               <stat.icon className="w-6 h-6 text-white" />
             </div>
           </div>

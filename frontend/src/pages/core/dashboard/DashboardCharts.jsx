@@ -32,11 +32,11 @@ const DashboardCharts = ({ data }) => {
     const iconClasses = "w-3 h-3";
     switch (type) {
       case 'stock':
-        return <Package className={`${iconClasses} text-cyan-500`} />;
+        return <Package className={`${iconClasses} text-brand-600`} />;
       case 'order':
         return <ShoppingCart className={`${iconClasses} text-green-500`} />;
       case 'production':
-        return <Activity className={`${iconClasses} text-blue-500`} />;
+        return <Activity className={`${iconClasses} text-brand-600`} />;
       case 'alert':
         return <AlertTriangle className={`${iconClasses} text-yellow-500`} />;
       case 'quality':
@@ -53,7 +53,7 @@ const DashboardCharts = ({ data }) => {
         <GlassCard variant="standard" className="h-full">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-gradient-to-r from-cyan-400 to-sky-400 rounded-lg">
+              <div className="p-2 rounded-lg bg-brand-500">
                 <Activity className="w-5 h-5 text-white" />
               </div>
               <div>
@@ -123,7 +123,7 @@ const DashboardCharts = ({ data }) => {
         {/* System Health Monitor */}
         <GlassCard variant="standard">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-gradient-to-r from-green-400 to-emerald-400 rounded-lg">
+            <div className="p-2 rounded-lg bg-green-400">
               <Shield className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -149,7 +149,7 @@ const DashboardCharts = ({ data }) => {
                 </div>
                 <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-1.5">
                   <div 
-                    className="bg-gradient-to-r from-green-400 to-emerald-400 h-1.5 rounded-full transition-all duration-500"
+                    className="h-1.5 rounded-full transition-all duration-500 bg-green-400"
                     style={{ width: `${value}%` }}
                   />
                 </div>
@@ -162,7 +162,7 @@ const DashboardCharts = ({ data }) => {
         <GlassCard variant="standard">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-gradient-to-r from-purple-400 to-pink-400 rounded-lg">
+              <div className="p-2 rounded-lg bg-brand-500">
                 <Star className="w-5 h-5 text-white" />
               </div>
               <div>
@@ -184,7 +184,7 @@ const DashboardCharts = ({ data }) => {
                     alt={product.name}
                     className="w-12 h-12 rounded-lg object-cover"
                   />
-                  <div className="absolute -top-1 -right-1 w-5 h-5 bg-gradient-to-r from-cyan-400 to-sky-400 rounded-full flex items-center justify-center">
+                  <div className="absolute -top-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center bg-brand-500">
                     <span className="text-xs font-bold text-white">{index + 1}</span>
                   </div>
                 </div>

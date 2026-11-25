@@ -191,28 +191,15 @@ const AuditLogsPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6">
+    <div className="min-h-screen p-6 bg-slate-900">
       {/* Header */}
       <div className="mb-8">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl shadow-lg shadow-cyan-500/20">
-              <Shield className="w-8 h-8 text-white" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-white mb-1">
-                Audit Logs
-              </h1>
-              <p className="text-slate-400">
-                System activity monitoring and security tracking
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
+        {/* Page title lives in the layout's top bar; only the actions stay here */}
+        <div className="flex items-center justify-end mb-4">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={handleRefresh}
-              className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-all duration-200 flex items-center gap-2 shadow-lg"
+              className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-all duration-200 flex items-center gap-2 shadow-sm"
             >
               <RefreshCw className="w-4 h-4" />
               Refresh
@@ -220,9 +207,9 @@ const AuditLogsPage = () => {
             
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className={`px-4 py-2 rounded-lg transition-all duration-200 flex items-center gap-2 shadow-lg ${
+              className={`px-4 py-2 rounded-lg transition-all duration-200 flex items-center gap-2 shadow-sm ${
                 showFilters
-                  ? 'bg-cyan-500 text-white'
+                  ? 'bg-brand-500 text-white'
                   : 'bg-slate-700 hover:bg-slate-600 text-white'
               }`}
             >
@@ -231,7 +218,7 @@ const AuditLogsPage = () => {
             </button>
 
             <div className="relative group">
-              <button className="px-4 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white rounded-lg transition-all duration-200 flex items-center gap-2 shadow-lg shadow-cyan-500/20">
+              <button className="px-4 py-2 text-white rounded-lg transition-all duration-200 flex items-center gap-2 shadow-sm bg-brand-600 hover:bg-brand-600">
                 <Download className="w-4 h-4" />
                 Export PDF
               </button>

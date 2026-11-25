@@ -30,11 +30,11 @@ const DashboardCards = ({ data }) => {
 
   const getStatColor = (color) => {
     const colors = {
-      cyan: 'from-cyan-400 to-cyan-600',
+      cyan: 'from-brand-500 to-brand-600',
       green: 'from-green-400 to-green-600',
       yellow: 'from-yellow-400 to-yellow-600',
-      blue: 'from-blue-400 to-blue-600',
-      purple: 'from-purple-400 to-purple-600'
+      blue: 'from-brand-500 to-brand-600',
+      purple: 'from-brand-500 to-brand-600'
     };
     return colors[color] || colors.cyan;
   };
@@ -54,7 +54,7 @@ const DashboardCards = ({ data }) => {
           return (
             <div
               key={index}
-              className={`w-1 bg-gradient-to-t ${getStatColor(color)} rounded-full opacity-70`}
+              className={`w-1 ${getStatColor(color)} rounded-full opacity-70`}
               style={{ height: `${Math.max(height, 10)}%` }}
             />
           );
@@ -70,7 +70,7 @@ const DashboardCards = ({ data }) => {
         return (
         <GlassCard key={index} variant="standard" hoverable className="group">
           <div className="flex items-start justify-between mb-4">
-            <div className={`p-3 bg-gradient-to-r ${getStatColor(stat.color)} rounded-xl shadow-lg group-hover:scale-110 transition-transform duration-200`}>
+            <div className={`p-3 ${getStatColor(stat.color)} rounded-xl shadow-sm group-hover:scale-110 transition-transform duration-200`}>
               <div className="text-white">
                 <Icon className="w-6 h-6" />
               </div>

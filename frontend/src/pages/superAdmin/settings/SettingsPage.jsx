@@ -136,16 +136,9 @@ const SettingsPage = () => {
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-20">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-            System Configuration
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-1">
-            Global settings controlling the entire platform's behavior
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
+      {/* Page title lives in the layout's top bar; only the actions stay here */}
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button variant="glass-secondary" onClick={handleExport} className="flex items-center gap-2">
             <Download className="w-4 h-4" /> Export
           </Button>
@@ -159,7 +152,7 @@ const SettingsPage = () => {
             variant="primary" 
             onClick={handleSave} 
             disabled={saving}
-            className="flex items-center gap-2 shadow-lg shadow-purple-500/20"
+            className="flex items-center gap-2 shadow-sm"
           >
             {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Save Changes
@@ -185,9 +178,9 @@ const SettingsPage = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
+              className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-lg text-sm transition-all duration-200 ${
                 activeTab === tab.id
-                  ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md'
+                  ? 'text-white shadow-md bg-brand-500'
                   : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
               }`}
             >
@@ -199,7 +192,7 @@ const SettingsPage = () => {
           <div className="pt-6">
             <button
               onClick={handleReset}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-red-500 hover:bg-red-500/10 transition-all duration-200 border border-transparent hover:border-red-500/20"
+              className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-lg text-sm text-red-600 hover:bg-red-500/10 transition-all duration-200 border border-transparent hover:border-red-500/20"
             >
               <RefreshCw className="w-4 h-4" />
               <span className="font-medium">Reset to Defaults</span>
@@ -209,12 +202,12 @@ const SettingsPage = () => {
 
         {/* Settings Content */}
         <div className="lg:col-span-3">
-          <GlassCard className="p-8">
+          <GlassCard className="p-6">
             {activeTab === 'general' && (
               <div className="space-y-6">
                 <div>
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-6 flex items-center gap-2">
-                    <Globe className="w-5 h-5 text-purple-500" />
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-2">
+                    <Globe className="w-5 h-5 text-brand-600" />
                     General Information
                   </h3>
                   
@@ -223,7 +216,7 @@ const SettingsPage = () => {
                       <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Company Name</label>
                       <input
                         type="text"
-                        className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-purple-500/50 transition-all"
+                        className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50 transition-all"
                         value={settings.general.companyName}
                         onChange={(e) => handleInputChange('general', 'companyName', e.target.value)}
                       />
@@ -232,7 +225,7 @@ const SettingsPage = () => {
                       <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Company Email</label>
                       <input
                         type="email"
-                        className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-purple-500/50 transition-all"
+                        className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50 transition-all"
                         value={settings.general.companyEmail}
                         onChange={(e) => handleInputChange('general', 'companyEmail', e.target.value)}
                       />
@@ -241,7 +234,7 @@ const SettingsPage = () => {
                       <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Phone Number</label>
                       <input
                         type="text"
-                        className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-purple-500/50 transition-all"
+                        className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50 transition-all"
                         value={settings.general.companyPhone}
                         onChange={(e) => handleInputChange('general', 'companyPhone', e.target.value)}
                       />
@@ -249,7 +242,7 @@ const SettingsPage = () => {
                     <div className="space-y-2">
                       <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Base Currency</label>
                       <select
-                        className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-purple-500/50 transition-all"
+                        className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50 transition-all"
                         value={settings.general.currency}
                         onChange={(e) => handleInputChange('general', 'currency', e.target.value)}
                       >
@@ -264,7 +257,7 @@ const SettingsPage = () => {
                     <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Office Address</label>
                     <textarea
                       rows="3"
-                      className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-purple-500/50 transition-all"
+                      className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50 transition-all"
                       value={settings.general.companyAddress}
                       onChange={(e) => handleInputChange('general', 'companyAddress', e.target.value)}
                     />
@@ -276,8 +269,8 @@ const SettingsPage = () => {
             {activeTab === 'notifications' && (
               <div className="space-y-8">
                 <div>
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-6 flex items-center gap-2">
-                    <Bell className="w-5 h-5 text-pink-500" />
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-2">
+                    <Bell className="w-5 h-5 text-brand-600" />
                     Internal Notifications
                   </h3>
                   
@@ -301,7 +294,7 @@ const SettingsPage = () => {
                             checked={settings.notifications[item.id]}
                             onChange={(e) => handleInputChange('notifications', item.id, e.target.checked)}
                           />
-                          <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gradient-to-r peer-checked:from-purple-500 peer-checked:to-pink-500"></div>
+                          <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all bg-brand-500"></div>
                         </label>
                       </div>
                     ))}
@@ -313,8 +306,8 @@ const SettingsPage = () => {
             {activeTab === 'security' && (
               <div className="space-y-6">
                 <div>
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-6 flex items-center gap-2">
-                    <Shield className="w-5 h-5 text-indigo-500" />
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-2">
+                    <Shield className="w-5 h-5 text-brand-600" />
                     Security & Authentication
                   </h3>
                   
@@ -323,7 +316,7 @@ const SettingsPage = () => {
                       <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Min Password Length</label>
                       <input
                         type="number"
-                        className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-purple-500/50"
+                        className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
                         value={settings.security.passwordMinLength}
                         onChange={(e) => handleInputChange('security', 'passwordMinLength', parseInt(e.target.value))}
                       />
@@ -332,7 +325,7 @@ const SettingsPage = () => {
                       <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Session Timeout (minutes)</label>
                       <input
                         type="number"
-                        className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-purple-500/50"
+                        className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
                         value={settings.security.sessionTimeout}
                         onChange={(e) => handleInputChange('security', 'sessionTimeout', parseInt(e.target.value))}
                       />
@@ -352,7 +345,7 @@ const SettingsPage = () => {
                           checked={settings.security.auditLog}
                           onChange={(e) => handleInputChange('security', 'auditLog', e.target.checked)}
                         />
-                        <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-500"></div>
+                        <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
                       </label>
                     </div>
                   </div>
@@ -363,8 +356,8 @@ const SettingsPage = () => {
             {activeTab === 'backup' && (
               <div className="space-y-6">
                 <div>
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-6 flex items-center gap-2">
-                    <Database className="w-5 h-5 text-amber-500" />
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-2">
+                    <Database className="w-5 h-5 text-brand-600" />
                     Data Continuity & Backup
                   </h3>
                   
@@ -392,9 +385,9 @@ const SettingsPage = () => {
                     </div>
                   </div>
 
-                  <div className="mt-8 p-6 bg-amber-500/5 border border-amber-500/10 rounded-2xl flex items-center justify-between">
+                  <div className="mt-8 p-6 bg-brand-500/5 border border-brand-500/10 rounded-2xl flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-bold text-amber-700 dark:text-amber-500 uppercase tracking-wider">Storage Health</p>
+                      <p className="text-sm font-bold text-brand-700 dark:text-brand-500 uppercase tracking-wider">Storage Health</p>
                       <p className="text-lg font-semibold text-slate-900 dark:text-slate-100">92% Space Available</p>
                       <p className="text-xs text-slate-500 mt-1">Last successful backup: {new Date(settings.backup.lastBackup).toLocaleString()}</p>
                     </div>
@@ -409,8 +402,8 @@ const SettingsPage = () => {
             {activeTab === 'api' && (
               <div className="space-y-6">
                 <div>
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-6 flex items-center gap-2">
-                    <Terminal className="w-5 h-5 text-cyan-500" />
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-2">
+                    <Terminal className="w-5 h-5 text-brand-600" />
                     Developer & API Access
                   </h3>
                   
@@ -450,7 +443,7 @@ const SettingsPage = () => {
                             checked={settings.api[item.id]}
                             onChange={(e) => handleInputChange('api', item.id, e.target.checked)}
                           />
-                          <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-500"></div>
+                          <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
                         </label>
                       </div>
                     ))}

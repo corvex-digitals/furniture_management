@@ -1,12 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import GlassCard from '../../../components/common/GlassCard';
+import PageBar, { RefreshButton } from '../../../components/common/PageBar';
 import Button from '../../../components/common/Button';
-import { ShoppingCart, RefreshCw, Plus, Search, Filter, Eye } from '../../../components/icons';
+import { ShoppingCart, Search, Filter, Eye } from '../../../components/icons';
 import { orderApi } from '../../../services/orderApi';
 import OrderDetailsModal from './OrderDetailsModal';
 import OrderEditModal from './OrderEditModal';
 import Loader from '../../../components/common/Loader';
+import { humanizeStatus } from '../../../utils/orderStatus';
 
 const OrdersPage = () => {
   const navigate = useNavigate();
@@ -88,10 +90,10 @@ const OrdersPage = () => {
   });
 
   const statusStyles = {
-    'OrderSubmitted': { bg: 'bg-blue-100 dark:bg-blue-900/30', text: 'text-blue-700 dark:text-blue-400', dot: 'bg-blue-500' },
-    'PaymentConfirmed': { bg: 'bg-green-100 dark:bg-green-900/30', text: 'text-green-700 dark:text-green-400', dot: 'bg-green-500' },
+    'OrderSubmitted': { bg: 'bg-slate-100 dark:bg-slate-700/50', text: 'text-slate-700 dark:text-slate-300', dot: 'bg-slate-500' },
+    'PaymentConfirmed': { bg: 'bg-brand-100 dark:bg-brand-900/30', text: 'text-brand-700 dark:text-brand-400', dot: 'bg-brand-500' },
     'UnderProcess': { bg: 'bg-yellow-100 dark:bg-yellow-900/30', text: 'text-yellow-700 dark:text-yellow-400', dot: 'bg-yellow-500' },
-    'Completed': { bg: 'bg-purple-100 dark:bg-purple-900/30', text: 'text-purple-700 dark:text-purple-400', dot: 'bg-purple-500' },
+    'Completed': { bg: 'bg-green-100 dark:bg-green-900/30', text: 'text-green-700 dark:text-green-400', dot: 'bg-green-500' },
     'ReadyForDelivery': { bg: 'bg-emerald-100 dark:bg-emerald-900/30', text: 'text-emerald-700 dark:text-emerald-400', dot: 'bg-emerald-500' },
     'Delivered': { bg: 'bg-teal-100 dark:bg-teal-900/30', text: 'text-teal-700 dark:text-teal-400', dot: 'bg-teal-500' },
     'Cancelled': { bg: 'bg-red-100 dark:bg-red-900/30', text: 'text-red-700 dark:text-red-400', dot: 'bg-red-500' }
@@ -109,29 +111,7 @@ const OrdersPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <GlassCard variant="standard" className="border-none shadow-xl">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center space-x-4">
-            <div className="p-3 bg-gradient-to-br from-amber-500 to-orange-500 rounded-2xl shadow-lg shadow-amber-500/25">
-              <ShoppingCart className="w-8 h-8 text-white" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
-                Order Dashboard
-              </h1>
-              <p className="text-slate-500 dark:text-slate-400 mt-0.5 text-sm sm:text-base">
-                Manage sales pipeline and fulfillment
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button variant="secondary" onClick={() => fetchOrders(true)}>
-              <RefreshCw className="w-4 h-4" />
-            </Button>
-          </div>
-        </div>
-      </GlassCard>
+      <PageBar actions={<RefreshButton onClick={() => fetchOrders(true)} label="Refresh orders" />} />
 
       {/* Filters */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -140,7 +120,7 @@ const OrdersPage = () => {
           <input
             type="text"
             placeholder="Search by Order ID, Customer name, or Product..."
-            className="w-full pl-10 pr-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-amber-400 transition-all text-sm"
+            className="w-full pl-10 pr-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-400 transition-all text-sm"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -148,7 +128,7 @@ const OrdersPage = () => {
         <div className="relative">
           <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
           <select
-            className="w-full pl-10 pr-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-amber-400 appearance-none text-sm"
+            className="w-full pl-10 pr-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-400 appearance-none text-sm"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
@@ -182,25 +162,25 @@ const OrdersPage = () => {
               <table className="w-full">
                 <thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700">
                   <tr>
-                    <th className="px-4 py-4 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                       Order ID
                     </th>
-                    <th className="px-4 py-4 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                       Customer
                     </th>
-                    <th className="px-4 py-4 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                       Items
                     </th>
-                    <th className="px-4 py-4 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                       Amount
                     </th>
-                    <th className="px-4 py-4 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                       Status
                     </th>
-                    <th className="px-4 py-4 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                       Date
                     </th>
-                    <th className="px-4 py-4 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                       Actions
                     </th>
                   </tr>
@@ -210,12 +190,12 @@ const OrdersPage = () => {
                     const style = statusStyles[order.status] || statusStyles['OrderSubmitted'];
                     return (
                       <tr key={order.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
-                        <td className="px-4 py-4 whitespace-nowrap">
+                        <td className="px-4 py-3 whitespace-nowrap">
                           <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
                             #{order.id}
                           </span>
                         </td>
-                        <td className="px-4 py-4">
+                        <td className="px-4 py-3">
                           <div className="flex flex-col">
                             <span className="font-semibold text-slate-900 dark:text-slate-100">
                               {order.user?.fullName || 'N/A'}
@@ -225,7 +205,7 @@ const OrdersPage = () => {
                             </span>
                           </div>
                         </td>
-                        <td className="px-4 py-4">
+                        <td className="px-4 py-3">
                           <div className="flex flex-col">
                             <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
                               {order.productName}
@@ -235,42 +215,42 @@ const OrdersPage = () => {
                                 Qty: {order.quantity}
                               </span>
                               {order.isCustom && (
-                                <span className="text-[10px] px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 rounded font-semibold">
+                                <span className="text-[10px] px-1.5 py-0.5 bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400 rounded font-semibold">
                                   Custom
                                 </span>
                               )}
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-4 whitespace-nowrap">
-                          <span className="font-bold text-amber-600 dark:text-amber-400">
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <span className="font-bold text-brand-600 dark:text-brand-400">
                             {order.totalPrice ? `${order.totalPrice} ETB` : 'N/A'}
                           </span>
                         </td>
-                        <td className="px-4 py-4 whitespace-nowrap">
+                        <td className="px-4 py-3 whitespace-nowrap">
                           <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold ${style.bg} ${style.text}`}>
                             <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} />
-                            {order.status}
+                            {humanizeStatus(order.status)}
                           </span>
                         </td>
                         <td className="px-4 py-4 whitespace-nowrap text-sm text-slate-600 dark:text-slate-400">
                           {new Date(order.createdAt).toLocaleDateString()}
                         </td>
-                        <td className="px-4 py-4 whitespace-nowrap">
+                        <td className="px-4 py-3 whitespace-nowrap">
                           <div className="flex items-center gap-2">
                             <button
                               onClick={() => handleViewDetails(order)}
-                              className="p-2 hover:bg-amber-50 dark:hover:bg-amber-900/20 rounded-lg transition-colors group"
+                              className="p-2 hover:bg-brand-50 dark:hover:bg-brand-900/20 rounded-lg transition-colors group"
                               title="View Details"
                             >
-                              <Eye className="w-4 h-4 text-slate-400 group-hover:text-amber-500" />
+                              <Eye className="w-4 h-4 text-slate-400 group-hover:text-brand-600" />
                             </button>
 
                             {/* Create Production for custom orders with confirmed payment */}
                             {order.isCustom && order.status === 'PaymentConfirmed' && !order.productionRecord && (
                               <button
                                 onClick={() => navigate(`/admin/production?orderId=${order.id}`)}
-                                className="px-2 py-1 text-xs font-semibold bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors"
+                                className="px-2 py-1 text-xs font-semibold bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 rounded-lg hover:bg-brand-100 dark:hover:bg-brand-900/40 transition-colors"
                                 title="Create Production"
                               >
                                 + Production
@@ -309,7 +289,7 @@ const OrdersPage = () => {
                       </span>
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${style.bg} ${style.text}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} />
-                        {order.status}
+                        {humanizeStatus(order.status)}
                       </span>
                     </div>
 
@@ -333,7 +313,7 @@ const OrdersPage = () => {
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Amount:</span>
-                          <span className="font-bold text-amber-600 dark:text-amber-400">
+                          <span className="font-bold text-brand-600 dark:text-brand-400">
                           {order.totalPrice ? `${order.totalPrice} ETB` : 'N/A'}
                         </span>
                       </div>
@@ -345,7 +325,7 @@ const OrdersPage = () => {
                       </div>
                       {order.isCustom && (
                         <div className="flex justify-end">
-                          <span className="text-[10px] px-2 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 rounded font-semibold">
+                          <span className="text-[10px] px-2 py-0.5 bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400 rounded font-semibold">
                             Custom Order
                           </span>
                         </div>
@@ -356,7 +336,7 @@ const OrdersPage = () => {
                     <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-700">
                       <button
                         onClick={() => handleViewDetails(order)}
-                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors"
+                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-900/20 rounded-lg hover:bg-brand-100 dark:hover:bg-brand-900/40 transition-colors"
                       >
                         <Eye className="w-4 h-4" />
                         View Details
@@ -365,7 +345,7 @@ const OrdersPage = () => {
                       {order.isCustom && order.status === 'PaymentConfirmed' && !order.productionRecord && (
                         <button
                           onClick={() => navigate(`/admin/production?orderId=${order.id}`)}
-                          className="flex-1 px-3 py-2 text-sm font-semibold bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors"
+                          className="flex-1 px-3 py-2 text-sm font-semibold bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 rounded-lg hover:bg-brand-100 dark:hover:bg-brand-900/40 transition-colors"
                         >
                           + Production
                         </button>

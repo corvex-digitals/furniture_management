@@ -1,8 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import GlassCard from '../../../components/common/GlassCard';
+import PageBar, { RefreshButton } from '../../../components/common/PageBar';
 import Button from '../../../components/common/Button';
-import { CheckSquare, Square, Calendar, Plus, RefreshCw, Filter, ListTodo, Search, Clock, CheckCircle2 } from '../../../components/icons';
+import { Calendar, Plus, Filter, ListTodo, Search, Clock, CheckCircle2 } from '../../../components/icons';
 import { todoApi } from '../../../services/todoApi';
+import { useAuth } from '../../../context/AuthContext';
+import { ROLES } from '../../../utils/roleUtils';
+
+const WEEK_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 const TodoPage = () => {
   const [todos, setTodos] = useState([]);
@@ -10,6 +15,11 @@ const TodoPage = () => {
   const [filterDate, setFilterDate] = useState(new Date().toISOString().split('T')[0]);
   const [refreshing, setRefreshing] = useState(false);
   const [showCompleted, setShowCompleted] = useState(true);
+  const { user } = useAuth();
+  const canCreate = user?.role === ROLES.SUPER_ADMIN;
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [quick, setQuick] = useState({ task: '', day: '' });
+  const [quickState, setQuickState] = useState({ saving: false, error: '' });
 
   const fetchTodos = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -49,10 +59,31 @@ const TodoPage = () => {
   const toggleTodo = async (todo) => {
     try {
       const updated = { ...todo, isCompleted: !todo.isCompleted };
-      await todoApi.updateTodo(todo.id, updated);
-      setTodos(prev => prev.map(t => t.id === todo.id ? updated : t));
+      setTodos(prev => prev.map(t => t.id === todo.id ? updated : t)); // optimistic
+      await todoApi.toggleTodo(todo.id);
     } catch (error) {
       console.error('Failed to update todo:', error);
+      setTodos(prev => prev.map(t => t.id === todo.id ? todo : t)); // roll back
+    }
+  };
+
+  const addQuickTask = async (e) => {
+    e.preventDefault();
+    const task = quick.task.trim();
+    const day = quick.day || (WEEK_DAYS.includes(getDayName(filterDate)) ? getDayName(filterDate) : 'Monday');
+    if (!task) {
+      setQuickState({ saving: false, error: 'Please describe the task.' });
+      return;
+    }
+    setQuickState({ saving: true, error: '' });
+    try {
+      await todoApi.addTodo({ task, day });
+      setQuick({ task: '', day: '' });
+      setQuickState({ saving: false, error: '' });
+      setQuickOpen(false);
+      fetchTodos(true);
+    } catch (error) {
+      setQuickState({ saving: false, error: error.message });
     }
   };
 
@@ -82,39 +113,51 @@ const TodoPage = () => {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      {/* Header */}
-      <GlassCard variant="standard" className="border-none shadow-xl shadow-slate-200/50 dark:shadow-none bg-gradient-to-r from-cyan-600 to-blue-700">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 p-2">
-          <div className="flex items-center space-x-4">
-            <div className="p-3 bg-white/20 backdrop-blur-md rounded-2xl border border-white/30">
-              <ListTodo className="w-8 h-8 text-white" />
+      <PageBar
+        actions={
+          <>
+            <RefreshButton onClick={handleRefresh} refreshing={refreshing} label="Refresh tasks" />
+            {canCreate && (
+              <Button onClick={() => setQuickOpen((o) => !o)} aria-expanded={quickOpen}>
+                <Plus className="w-4 h-4" /> Quick task
+              </Button>
+            )}
+          </>
+        }
+      >
+        <span>This week: <span className="font-semibold text-slate-900 dark:text-slate-100">{completionRate}% done</span></span>
+      </PageBar>
+
+      {quickOpen && (
+        <GlassCard>
+          <form onSubmit={addQuickTask} className="grid gap-3 sm:grid-cols-[1fr_160px_auto] sm:items-end">
+            <div>
+              <label htmlFor="quick-task" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Task</label>
+              <input
+                id="quick-task"
+                autoFocus
+                value={quick.task}
+                onChange={(e) => setQuick((q) => ({ ...q, task: e.target.value }))}
+                placeholder="e.g. Check walnut veneer stock"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+              />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-white mb-1">
-                Admin Tasks
-              </h1>
-              <div className="flex items-center gap-2">
-                <span className="text-cyan-100 text-sm">System integrity & Operations</span>
-                <span className="w-1 h-1 rounded-full bg-cyan-300" />
-                <span className="text-cyan-100 text-sm font-bold">{completionRate}% Done</span>
-              </div>
+              <label htmlFor="quick-day" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Day</label>
+              <select
+                id="quick-day"
+                value={quick.day || (WEEK_DAYS.includes(getDayName(filterDate)) ? getDayName(filterDate) : 'Monday')}
+                onChange={(e) => setQuick((q) => ({ ...q, day: e.target.value }))}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+              >
+                {WEEK_DAYS.map((d) => <option key={d}>{d}</option>)}
+              </select>
             </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button 
-               variant="glass-secondary" 
-               className="bg-white/10 hover:bg-white/20 border-white/20 text-white"
-               onClick={handleRefresh}
-            >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-            </Button>
-            <Button className="bg-white text-cyan-600 hover:bg-cyan-50 border-none font-bold px-6 shadow-xl">
-              <Plus className="w-4 h-4 mr-2" />
-              Quick Task
-            </Button>
-          </div>
-        </div>
-      </GlassCard>
+            <Button type="submit" loading={quickState.saving}>Add task</Button>
+            {quickState.error && <p className="sm:col-span-3 text-sm text-red-600 dark:text-red-400">{quickState.error}</p>}
+          </form>
+        </GlassCard>
+      )}
 
       {/* Toolbox */}
       <div className="flex flex-col md:flex-row items-center gap-4">
@@ -131,7 +174,7 @@ const TodoPage = () => {
                   onClick={() => setFilterDate(dateStr)}
                   className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
                     filterDate === dateStr 
-                    ? 'bg-cyan-500 text-white shadow-md' 
+                    ? 'bg-brand-500 text-white shadow-md' 
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:bg-slate-200'
                   }`}
                 >
@@ -163,7 +206,7 @@ const TodoPage = () => {
       <div className="space-y-3">
         {loading ? (
           <div className="text-center py-20">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500 mx-auto"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-500 mx-auto"></div>
             <p className="text-slate-500 mt-4 font-bold uppercase tracking-widest">Loading Tasks...</p>
           </div>
         ) : (
@@ -172,7 +215,7 @@ const TodoPage = () => {
               <GlassCard 
                 key={todo.id} 
                 className={`p-4 transition-all hover:scale-[1.01] cursor-pointer group flex items-center gap-4 ${
-                  todo.isCompleted ? 'opacity-60 bg-slate-50/50 dark:bg-slate-900/50' : 'border-l-4 border-l-cyan-500'
+                  todo.isCompleted ? 'opacity-60 bg-slate-50/50 dark:bg-slate-900/50' : 'border-l-4 border-l-brand-500'
                 }`}
                 onClick={() => toggleTodo(todo)}
               >
@@ -180,7 +223,7 @@ const TodoPage = () => {
                   {todo.isCompleted ? (
                     <CheckCircle2 className="w-6 h-6 text-green-500" />
                   ) : (
-                    <div className="w-6 h-6 rounded-lg border-2 border-slate-300 dark:border-slate-700 group-hover:border-cyan-400 transition-colors" />
+                    <div className="w-6 h-6 rounded-lg border-2 border-slate-300 dark:border-slate-700 group-hover:border-brand-400 transition-colors" />
                   )}
                 </button>
                 
@@ -191,7 +234,7 @@ const TodoPage = () => {
                     {todo.task || todo.text}
                   </p>
                   <div className="flex items-center gap-3 mt-1">
-                    <span className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1">
+                    <span className="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 flex items-center gap-1">
                       <Clock className="w-3 h-3" />
                       Due {todo.day || getRelativeDateLabel(todo.date)}
                     </span>
@@ -202,7 +245,7 @@ const TodoPage = () => {
                 </div>
 
                 <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                   <button className="p-2 text-slate-400 hover:text-cyan-500">
+                   <button className="p-2 text-slate-400 hover:text-brand-600">
                       <Search className="w-4 h-4" />
                    </button>
                 </div>
@@ -212,8 +255,8 @@ const TodoPage = () => {
             {filteredTodos.length === 0 && (
               <div className="text-center py-20">
                  <ListTodo className="w-16 h-16 text-slate-200 mx-auto mb-4" />
-                 <h3 className="text-slate-500 font-bold uppercase tracking-widest">No Tasks Found</h3>
-                 <p className="text-slate-400 text-sm mt-1">Enjoy your productivity!</p>
+                 <h3 className="text-lg font-semibold text-slate-700 dark:text-slate-200">No tasks for {getDayName(filterDate)}</h3>
+                 <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">{canCreate ? "Use “Quick task” to add one." : "Nothing planned for this day."}</p>
               </div>
             )}
           </>
@@ -221,9 +264,9 @@ const TodoPage = () => {
       </div>
 
       {/* Auto-refresh indicator */}
-      <div className="flex items-center justify-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] pt-4">
-        <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-        Live Sync Active
+      <div className="flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400 pt-4">
+        <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+        Refreshes every minute
       </div>
     </div>
   );

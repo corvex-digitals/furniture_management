@@ -45,7 +45,7 @@ const AuditLogFilters = ({ filters, onFilterChange, onClose }) => {
   };
 
   return (
-    <div className="bg-slate-800 border border-slate-700 rounded-xl p-6 mb-6 shadow-xl">
+    <div className="bg-slate-800 border border-slate-700 rounded-xl p-6 mb-6 shadow-sm">
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-xl font-semibold text-white flex items-center gap-2">
           <Search className="w-5 h-5" />
@@ -68,7 +68,7 @@ const AuditLogFilters = ({ filters, onFilterChange, onClose }) => {
           <select
             value={localFilters.action}
             onChange={(e) => handleChange('action', e.target.value)}
-            className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             <option value="">All Actions</option>
             {actions.map(action => (
@@ -85,7 +85,7 @@ const AuditLogFilters = ({ filters, onFilterChange, onClose }) => {
           <select
             value={localFilters.entity}
             onChange={(e) => handleChange('entity', e.target.value)}
-            className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             <option value="">All Entities</option>
             {entities.map(entity => (
@@ -102,7 +102,7 @@ const AuditLogFilters = ({ filters, onFilterChange, onClose }) => {
           <select
             value={localFilters.status}
             onChange={(e) => handleChange('status', e.target.value)}
-            className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             <option value="">All Statuses</option>
             {statuses.map(status => (
@@ -121,7 +121,7 @@ const AuditLogFilters = ({ filters, onFilterChange, onClose }) => {
             value={localFilters.userId}
             onChange={(e) => handleChange('userId', e.target.value)}
             placeholder="Enter user ID"
-            className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
@@ -134,7 +134,7 @@ const AuditLogFilters = ({ filters, onFilterChange, onClose }) => {
             type="date"
             value={localFilters.startDate}
             onChange={(e) => handleChange('startDate', e.target.value)}
-            className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
@@ -147,7 +147,7 @@ const AuditLogFilters = ({ filters, onFilterChange, onClose }) => {
             type="date"
             value={localFilters.endDate}
             onChange={(e) => handleChange('endDate', e.target.value)}
-            className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
@@ -161,7 +161,7 @@ const AuditLogFilters = ({ filters, onFilterChange, onClose }) => {
             value={localFilters.search}
             onChange={(e) => handleChange('search', e.target.value)}
             placeholder="Search description, email, entity..."
-            className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
       </div>
@@ -169,7 +169,7 @@ const AuditLogFilters = ({ filters, onFilterChange, onClose }) => {
       <div className="flex items-center gap-3">
         <button
           onClick={handleApply}
-          className="px-6 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white rounded-lg transition-all duration-200 shadow-lg shadow-cyan-500/20"
+          className="px-6 py-2 text-white rounded-lg transition-all duration-200 shadow-sm bg-brand-600 hover:bg-brand-600"
         >
           Apply Filters
         </button>

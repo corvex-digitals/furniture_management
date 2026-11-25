@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { api } from '../../../services/api';
 import Button from '../../../components/common/Button';
+import PageBar, { RefreshButton } from '../../../components/common/PageBar';
 import { 
   RefreshCw, 
   Shield, 
@@ -27,7 +28,7 @@ import { ROLES } from '../../../utils/roleUtils';
  * Focus: System-wide metrics and operational control
  * Role-based content: Super Admin sees financial data, Admin doesn't
  */
-const ExecutiveDashboard = () => {
+const ExecutiveDashboard = ({ viewSwitch = null }) => {
   const { user } = useAuth();
   const isSuperAdmin = user?.role === ROLES.SUPER_ADMIN;
   const [loading, setLoading] = useState(true);
@@ -40,7 +41,7 @@ const ExecutiveDashboard = () => {
     production: { inProgress: 0, completed: 0, rejected: 0 },
     users: { total: 0, active: 0 },
     revenue: { total: 0, change: 0 }, // Super Admin only
-    systemHealth: { status: 'operational', uptime: 99.9 },
+    systemHealth: { status: 'operational', checkedAt: null },
     criticalActivities: [],
     alerts: []
   });
@@ -136,12 +137,9 @@ const ExecutiveDashboard = () => {
         },
         revenue: isSuperAdmin ? {
           total: paymentsData?.totalAmount || 0,
-          change: 12.5 // Mock percentage change
-        } : { total: 0, change: 0 },
-        systemHealth: { 
-          status: 'operational', 
-          uptime: 99.9 
-        },
+        } : { total: 0 },
+        // Real signal only: the dashboard data loaded, so the API is responding.
+        systemHealth: { status: 'operational', checkedAt: new Date() },
         criticalActivities,
         alerts: stockData.lowStockItems > 0 ? [
           {
@@ -198,46 +196,18 @@ const ExecutiveDashboard = () => {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      {/* Header Section */}
-      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-6">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-4">
-            <div className={`w-14 h-14 ${isSuperAdmin ? 'bg-purple-600 dark:bg-purple-500' : 'bg-slate-900 dark:bg-slate-100'} rounded-xl flex items-center justify-center`}>
-              <Shield className={`w-7 h-7 ${isSuperAdmin ? 'text-white' : 'text-white dark:text-slate-900'}`} />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-                Executive Dashboard
-              </h1>
-              <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-                {isSuperAdmin ? 'Full system control and financial oversight' : 'System-wide overview and operational control'}
-              </p>
-            </div>
-          </div>
-          
-          <div className="mt-4 lg:mt-0 flex items-center gap-3">
-            <Button
-              onClick={handleRefresh}
-              disabled={refreshing}
-              variant="secondary"
-              className="flex items-center gap-2"
-            >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-              {refreshing ? 'Refreshing...' : 'Refresh'}
-            </Button>
-            <div className="text-right">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {new Date().toLocaleString('en-US', { 
-                  month: 'short', 
-                  day: 'numeric', 
-                  hour: '2-digit', 
-                  minute: '2-digit' 
-                })}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
+      <PageBar
+        actions={
+          <>
+            <span className="text-sm text-slate-500 dark:text-slate-400">
+              Updated {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+            </span>
+            <RefreshButton onClick={handleRefresh} refreshing={refreshing} label="Refresh dashboard" />
+          </>
+        }
+      >
+        {viewSwitch}
+      </PageBar>
 
       {/* System Metrics Grid */}
       <div className={`grid grid-cols-1 md:grid-cols-2 ${isSuperAdmin ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-4`}>
@@ -284,9 +254,8 @@ const ExecutiveDashboard = () => {
             icon={DollarSign}
             title="Total Revenue"
             value={`ETB ${revenue.total.toLocaleString()}`}
-            subtitle={`+${revenue.change}% this month`}
+            subtitle="From payments received"
             color="purple"
-            trend="up"
           />
         )}
       </div>
@@ -324,20 +293,20 @@ const MetricCard = ({ icon: Icon, title, value, subtitle, color, alert, trend })
   const colorClasses = {
     slate: 'bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-slate-100',
     emerald: 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-900 dark:text-emerald-100',
-    amber: 'bg-amber-100 dark:bg-amber-900/30 text-amber-900 dark:text-amber-100',
-    blue: 'bg-blue-100 dark:bg-blue-900/30 text-blue-900 dark:text-blue-100',
-    violet: 'bg-violet-100 dark:bg-violet-900/30 text-violet-900 dark:text-violet-100',
-    purple: 'bg-purple-100 dark:bg-purple-900/30 text-purple-900 dark:text-purple-100'
+    amber: 'bg-brand-100 dark:bg-brand-900/30 text-brand-900 dark:text-brand-100',
+    blue: 'bg-brand-100 dark:bg-brand-900/30 text-brand-900 dark:text-brand-100',
+    violet: 'bg-brand-100 dark:bg-brand-900/30 text-brand-900 dark:text-brand-100',
+    purple: 'bg-brand-100 dark:bg-brand-900/30 text-brand-900 dark:text-brand-100'
   };
 
   return (
-    <div className={`bg-white dark:bg-slate-800 border ${alert ? 'border-amber-300 dark:border-amber-700' : 'border-slate-200 dark:border-slate-700'} rounded-xl p-5 hover:shadow-lg transition-shadow duration-200`}>
-      <div className="flex items-start justify-between mb-4">
-        <div className={`w-12 h-12 ${colorClasses[color]} rounded-lg flex items-center justify-center`}>
-          <Icon className="w-6 h-6" />
+    <div className={`bg-white dark:bg-slate-800 border ${alert ? 'border-brand-300 dark:border-brand-700' : 'border-slate-200 dark:border-slate-700'} rounded-xl p-5 hover:shadow-lg transition-shadow duration-200`}>
+      <div className="flex items-start justify-between mb-3">
+        <div className={`w-9 h-9 ${colorClasses[color]} rounded-lg flex items-center justify-center`}>
+          <Icon className="w-[18px] h-[18px]" />
         </div>
         {alert ? (
-          <div className="w-2 h-2 bg-amber-500 rounded-full animate-pulse" />
+          <div className="w-2 h-2 bg-brand-500 rounded-full animate-pulse" />
         ) : trend === 'up' ? (
           <TrendingUp className="w-5 h-5 text-emerald-500" />
         ) : trend === 'down' ? (
@@ -346,7 +315,7 @@ const MetricCard = ({ icon: Icon, title, value, subtitle, color, alert, trend })
       </div>
       <div>
         <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">{title}</p>
-        <p className="text-3xl font-bold text-slate-900 dark:text-slate-100 mb-1">{value}</p>
+        <p className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-0.5">{value}</p>
         <p className="text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>
       </div>
     </div>
@@ -358,8 +327,8 @@ const ActivityTimeline = ({ activities }) => {
   const getSeverityColor = (severity) => {
     switch (severity) {
       case 'high': return 'bg-red-500';
-      case 'medium': return 'bg-amber-500';
-      default: return 'bg-blue-500';
+      case 'medium': return 'bg-brand-500';
+      default: return 'bg-brand-500';
     }
   };
 
@@ -376,9 +345,9 @@ const ActivityTimeline = ({ activities }) => {
   return (
     <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-6">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Activity Timeline</h2>
+        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Activity Timeline</h2>
         <div className="flex items-center gap-2">
-          <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+          <div className="w-2 h-2 bg-emerald-500 rounded-full" />
           <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">Live</span>
         </div>
       </div>
@@ -422,8 +391,8 @@ const AlertsCenter = ({ alerts }) => {
   return (
     <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-6">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Alerts Center</h2>
-        <span className="px-2 py-1 bg-amber-100 dark:bg-amber-900/30 text-amber-900 dark:text-amber-100 text-xs font-bold rounded">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Alerts Center</h2>
+        <span className="px-2 py-1 bg-brand-100 dark:bg-brand-900/30 text-brand-900 dark:text-brand-100 text-xs font-bold rounded">
           {alerts.length}
         </span>
       </div>
@@ -436,9 +405,9 @@ const AlertsCenter = ({ alerts }) => {
           </div>
         ) : (
           alerts.map((alert) => (
-            <div key={alert.id} className="p-4 bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800 rounded-lg">
+            <div key={alert.id} className="p-4 bg-brand-50 dark:bg-brand-900/10 border border-brand-200 dark:border-brand-800 rounded-lg">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+                <AlertTriangle className="w-5 h-5 text-brand-600 dark:text-brand-400 flex-shrink-0 mt-0.5" />
                 <div className="flex-1">
                   <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
                     {alert.message}
@@ -465,13 +434,13 @@ const AlertsCenter = ({ alerts }) => {
 const SystemHealth = ({ health }) => {
   return (
     <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-6">
-      <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-6">System Health</h2>
+      <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-4">System Health</h2>
       
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Status</span>
           <div className="flex items-center gap-2">
-            <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+            <div className="w-2 h-2 bg-emerald-500 rounded-full" />
             <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400 capitalize">
               {health.status}
             </span>
@@ -479,19 +448,10 @@ const SystemHealth = ({ health }) => {
         </div>
         
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Uptime</span>
-          <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-            {health.uptime}%
+          <span className="text-sm font-medium text-slate-600 dark:text-slate-400">API</span>
+          <span className="text-sm text-slate-900 dark:text-slate-100">
+            {health.checkedAt ? `Responding · checked ${health.checkedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Checking…'}
           </span>
-        </div>
-        
-        <div className="pt-4 border-t border-slate-200 dark:border-slate-700">
-          <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2">
-            <div 
-              className="bg-emerald-500 h-2 rounded-full transition-all duration-500"
-              style={{ width: `${health.uptime}%` }}
-            />
-          </div>
         </div>
       </div>
     </div>
@@ -502,7 +462,7 @@ const SystemHealth = ({ health }) => {
 const ActiveUsers = ({ users }) => {
   return (
     <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-6">
-      <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-6">Active Users</h2>
+      <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-4">Active Users</h2>
       
       <div className="space-y-4">
         <div className="flex items-center justify-between">
@@ -537,7 +497,7 @@ const QuickLinks = () => {
 
   return (
     <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-6">
-      <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-6">Quick Links</h2>
+      <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-4">Quick Links</h2>
       
       <div className="space-y-3">
         {links.map((link) => (

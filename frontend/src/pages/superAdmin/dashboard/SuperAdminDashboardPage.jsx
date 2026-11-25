@@ -63,7 +63,7 @@ const SuperAdminDashboardPage = () => {
   if (loading && !dashboardData) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen space-y-4">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-amber-500"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-500"></div>
         <p className="text-slate-500 animate-pulse text-sm font-medium">Loading enterprise data...</p>
       </div>
     );
@@ -72,13 +72,13 @@ const SuperAdminDashboardPage = () => {
   if (error && !dashboardData) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-6 text-center">
-        <div className="bg-red-500/5 p-8 rounded-3xl max-w-md border border-red-500/10 backdrop-blur-sm">
+        <div className="bg-red-500/5 p-8 rounded-3xl max-w-md border border-red-500/10">
           <div className="w-16 h-16 bg-red-500/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
             <Shield className="w-8 h-8 text-red-500" />
           </div>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">System Sync Failure</h2>
           <p className="text-slate-600 dark:text-slate-400 mb-8">{error}</p>
-          <Button onClick={() => loadDashboardData()} variant="primary" className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600">
+          <Button onClick={() => loadDashboardData()} variant="primary" className="w-full bg-brand-600 hover:bg-brand-600">
             Retry Connection
           </Button>
         </div>
@@ -90,12 +90,12 @@ const SuperAdminDashboardPage = () => {
     <div className="space-y-8 relative animate-in fade-in duration-500">
       {/* Welcome Section */}
       <GlassCard variant="standard" className="relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-amber-400/10 to-transparent rounded-full -translate-y-16 translate-x-16" />
+        <div className="absolute top-0 right-0 w-32 h-32 rounded-full -translate-y-16 translate-x-16 bg-brand-400/10" />
         <div className="relative">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="flex-1">
               <div className="flex items-center gap-3 mb-2">
-                <div className="w-12 h-12 bg-gradient-to-r from-amber-500 to-orange-500 rounded-xl flex items-center justify-center shadow-lg shadow-amber-500/25">
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center shadow-sm bg-brand-500">
                   <Shield className="w-6 h-6 text-white" />
                 </div>
                 <div>
@@ -105,9 +105,9 @@ const SuperAdminDashboardPage = () => {
                   <p className="text-slate-500 dark:text-slate-400 mt-0.5">Control Center</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20 rounded-xl w-fit">
-                <Shield className="w-4 h-4 text-amber-500 animate-pulse" />
-                <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-widest">
+              <div className="flex items-center gap-2 px-4 py-2 border border-brand-500/20 rounded-xl w-fit bg-brand-500/10">
+                <Shield className="w-4 h-4 text-brand-600 animate-pulse" />
+                <span className="text-[10px] font-bold text-brand-600 dark:text-brand-400 uppercase tracking-widest">
                   System Control: Active
                 </span>
               </div>
@@ -128,7 +128,7 @@ const SuperAdminDashboardPage = () => {
                   <select
                     value={selectedTimeRange}
                     onChange={(e) => setSelectedTimeRange(e.target.value)}
-                    className="px-3 py-2 bg-white/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none transition-all w-full sm:w-auto"
+                    className="px-3 py-2 bg-white/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:ring-2 focus:ring-brand-400 focus:border-brand-400 outline-none transition-all w-full sm:w-auto"
                   >
                     <option value="24h">Last 24 Hours</option>
                     <option value="7d">Last 7 Days</option>

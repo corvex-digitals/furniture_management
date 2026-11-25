@@ -1,25 +1,12 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import GlassCard from '../../../components/common/GlassCard';
+import PageBar, { RefreshButton } from '../../../components/common/PageBar';
 import Button from '../../../components/common/Button';
 import Table from '../../../components/common/Table';
 import Modal from '../../../components/common/Modal';
 import { newsApi } from '../../../services/newsApi';
 import { getImageUrl } from '../../../utils/imageHelper';
-import {
-  Plus,
-  Edit,
-  Trash2,
-  Eye,
-  RefreshCw,
-  FileText,
-  CheckCircle,
-  AlertCircle,
-  Clock,
-  Image as ImageIcon,
-  Search,
-  Filter,
-  MoreVertical
-} from '../../../components/icons';
+import { Plus, Edit, Trash2, FileText, CheckCircle, AlertCircle, Search, Filter } from '../../../components/icons';
 
 const NewsAdminPage = () => {
   const [articles, setArticles] = useState([]);
@@ -160,11 +147,11 @@ const NewsAdminPage = () => {
             <div>
               <div className="font-bold text-slate-900 dark:text-slate-100 line-clamp-1">{title}</div>
               <div className="flex items-center gap-2 mt-1">
-                <span className="text-[10px] text-slate-400 font-medium">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                   {article.publishDate ? new Date(article.publishDate).toLocaleDateString() : 'N/A'}
                 </span>
                 {article.photos && article.photos.length > 0 && (
-                  <span className="text-[10px] text-cyan-500 font-medium">
+                  <span className="text-[10px] text-brand-600 font-medium">
                     • {article.photos.length} photo{article.photos.length > 1 ? 's' : ''}
                   </span>
                 )}
@@ -204,7 +191,7 @@ const NewsAdminPage = () => {
         <div className="flex items-center gap-2">
           <button
             onClick={() => handleOpenEdit(article)}
-            className="p-2 text-slate-400 hover:text-cyan-500 hover:bg-cyan-50 dark:hover:bg-cyan-900/20 rounded-lg transition-colors"
+            className="p-2 text-slate-400 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/20 rounded-lg transition-colors"
             title="Edit Article"
           >
             <Edit className="w-4 h-4" />
@@ -223,34 +210,16 @@ const NewsAdminPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Admin Header */}
-      <GlassCard variant="standard" className="border-none shadow-xl shadow-slate-200/50 dark:shadow-none bg-gradient-to-r from-slate-900 to-indigo-900 text-white">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 p-2">
-          <div className="flex items-center space-x-4">
-            <div className="p-3 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20">
-              <FileText className="w-8 h-8 text-cyan-400" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-black mb-1 uppercase tracking-tight">
-                News <span className="text-cyan-400">Editorial</span>
-              </h1>
-              <p className="text-slate-400 text-sm font-medium">Manage corporate communications and public insights</p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="glass-secondary"
-              className="bg-white/5 hover:bg-white/10 border-white/10 text-white"
-              onClick={() => fetchNews(true)}
-            >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+      <PageBar
+        actions={
+          <>
+            <RefreshButton onClick={() => fetchNews(true)} refreshing={refreshing} label="Refresh posts" />
+            <Button onClick={handleOpenAdd}>
+              <Plus className="w-4 h-4" /> Create post
             </Button>
-            <Button variant="primary" className="bg-cyan-500 border-none shadow-lg shadow-cyan-500/25" onClick={handleOpenAdd}>
-              <Plus className="w-5 h-5 mr-1" /> Create Post
-            </Button>
-          </div>
-        </div>
-      </GlassCard>
+          </>
+        }
+      />
 
       {/* Control Bar */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -259,7 +228,7 @@ const NewsAdminPage = () => {
           <input
             type="text"
             placeholder="Search articles by title..."
-            className="w-full pl-10 pr-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-cyan-500/50 transition-all shadow-sm"
+            className="w-full pl-10 pr-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50 transition-all shadow-sm"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -267,7 +236,7 @@ const NewsAdminPage = () => {
         <div className="relative">
           <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
           <select
-            className="w-full pl-10 pr-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-cyan-500/50 appearance-none shadow-sm font-medium text-slate-700 dark:text-slate-200"
+            className="w-full pl-10 pr-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50 appearance-none shadow-sm font-medium text-slate-700 dark:text-slate-200"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
@@ -283,7 +252,7 @@ const NewsAdminPage = () => {
       <GlassCard className="p-4 border-none shadow-sm overflow-hidden">
         {loading ? (
           <div className="text-center py-20">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500 mx-auto"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-500 mx-auto"></div>
             <p className="text-slate-500 mt-4 font-bold uppercase tracking-widest">Loading News Articles...</p>
           </div>
         ) : (
@@ -314,7 +283,7 @@ const NewsAdminPage = () => {
                   accept="image/*"
                   multiple
                   onChange={handleFileChange}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-cyan-500/50 text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-cyan-50 file:text-cyan-700 hover:file:bg-cyan-100"
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50 text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100"
                 />
                 {formData.photos && formData.photos.length > 0 && (
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">
@@ -344,7 +313,7 @@ const NewsAdminPage = () => {
               <input
                 required
                 name="title"
-                className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-cyan-500/50"
+                className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
                 placeholder="Enter headline..."
                 value={formData.title}
                 onChange={handleInputChange}
@@ -365,7 +334,7 @@ const NewsAdminPage = () => {
                       className="hidden"
                     />
                     <div className={`p-3 rounded-xl border-2 text-center text-[10px] font-black uppercase tracking-widest transition-all ${formData.status === s
-                        ? 'border-cyan-500 bg-cyan-50 dark:bg-cyan-900/30 text-cyan-600'
+                        ? 'border-brand-500 bg-brand-50 dark:bg-brand-900/30 text-brand-600'
                         : 'border-transparent bg-slate-100 dark:bg-slate-800 text-slate-400'
                       }`}>
                       {s}
@@ -381,7 +350,7 @@ const NewsAdminPage = () => {
                 required
                 name="content"
                 rows={8}
-                className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-cyan-500/50 resize-none"
+                className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50 resize-none"
                 placeholder="Write your article content here..."
                 value={formData.content}
                 onChange={handleInputChange}
@@ -404,7 +373,7 @@ const NewsAdminPage = () => {
             <Button
               type="submit"
               variant="primary"
-              className="flex-1 bg-cyan-500 border-none font-black uppercase text-xs tracking-widest"
+              className="flex-1 bg-brand-500 border-none font-black uppercase text-xs tracking-widest"
             >
               {editingArticle ? 'Update Article' : 'Publish Article'}
             </Button>

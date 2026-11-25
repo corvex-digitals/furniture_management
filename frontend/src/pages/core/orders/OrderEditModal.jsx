@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X, RefreshCw, CheckCircle } from '../../../components/icons';
 import Button from '../../../components/common/Button';
 import { orderApi } from '../../../services/orderApi';
+import { humanizeStatus } from '../../../utils/orderStatus';
 
 const OrderEditModal = ({ order, isOpen, onClose, onUpdate }) => {
   const [status, setStatus] = useState(order.status);
@@ -53,10 +54,10 @@ const OrderEditModal = ({ order, isOpen, onClose, onUpdate }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl shadow-sm flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="shrink-0 relative bg-gradient-to-r from-cyan-400 to-sky-500 p-8 text-white rounded-t-3xl overflow-hidden">
+        <div className="shrink-0 relative p-8 text-white rounded-t-3xl overflow-hidden bg-brand-500">
           <div className="absolute inset-0 opacity-10">
             <div className="absolute top-5 left-5 w-24 h-24 border-4 border-white rounded-full animate-ping" />
           </div>
@@ -94,7 +95,7 @@ const OrderEditModal = ({ order, isOpen, onClose, onUpdate }) => {
               </div>
               <div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Total</p>
-                <p className="text-sm font-bold text-cyan-600 dark:text-cyan-400">
+                <p className="text-sm font-bold text-brand-600 dark:text-brand-400">
                   {order.totalPrice ? `${order.totalPrice} ETB` : 'N/A'}
                 </p>
               </div>
@@ -108,11 +109,11 @@ const OrderEditModal = ({ order, isOpen, onClose, onUpdate }) => {
             </label>
 
             {allowedStatuses.length === 0 ? (
-              <div className="p-6 bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-200 dark:border-amber-800 text-center">
-                <p className="text-amber-700 dark:text-amber-400 font-semibold">
-                  No status changes allowed for "{order.status}" orders
+              <div className="p-6 bg-brand-50 dark:bg-brand-900/20 rounded-xl border border-brand-200 dark:border-brand-800 text-center">
+                <p className="text-brand-700 dark:text-brand-400 font-semibold">
+                  No status changes allowed for "{humanizeStatus(order.status)}" orders
                 </p>
-                <p className="text-sm text-amber-600 dark:text-amber-300 mt-2">
+                <p className="text-sm text-brand-600 dark:text-brand-300 mt-2">
                   {order.status === 'UnderProcess' && 'Status will be automatically updated to "Completed" when production is finished.'}
                   {order.status === 'Completed' && 'This order has been completed.'}
                   {order.status === 'Cancelled' && 'This order has been cancelled.'}
@@ -126,9 +127,7 @@ const OrderEditModal = ({ order, isOpen, onClose, onUpdate }) => {
                     type="button"
                     onClick={() => setStatus(s.value)}
                     className={`relative p-4 rounded-xl border-2 transition-all transform hover:scale-105 ${status === s.value
-                        ? `border-transparent bg-gradient-to-r ${s.color} text-white shadow-lg`
-                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:border-cyan-400'
-                      }`}
+                        ? `border-transparent bg-gradient-to-r ${s.color} text-white shadow-lg` : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:border-brand-400' }`}
                   >
                     <div className="flex items-center gap-3">
                       <span className="text-2xl">{s.icon}</span>
@@ -146,9 +145,9 @@ const OrderEditModal = ({ order, isOpen, onClose, onUpdate }) => {
           </div>
 
           {/* Status Transition Rules */}
-          <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-200 dark:border-blue-800">
-            <p className="text-xs text-blue-700 dark:text-blue-400 font-semibold mb-2">Status Transition Rules:</p>
-            <ul className="text-xs text-blue-600 dark:text-blue-300 space-y-1">
+          <div className="p-4 bg-brand-50 dark:bg-brand-900/20 rounded-xl border border-brand-200 dark:border-brand-800">
+            <p className="text-xs text-brand-700 dark:text-brand-400 font-semibold mb-2">Status Transition Rules:</p>
+            <ul className="text-xs text-brand-600 dark:text-brand-300 space-y-1">
               <li>• Order Submitted → Payment Confirmed or Cancelled</li>
               <li>• Payment Confirmed → Under Process or Cancelled</li>
               <li>• Under Process → Completed (automatic via production)</li>

@@ -1,14 +1,32 @@
 import { useState, useEffect, useCallback } from 'react';
 import GlassCard from '../../../components/common/GlassCard';
+import PageBar, { RefreshButton } from '../../../components/common/PageBar';
 import Button from '../../../components/common/Button';
 import Table from '../../../components/common/Table';
 import Modal from '../../../components/common/Modal';
 import ImageUpload from '../../../components/common/ImageUpload';
-import { Package, RefreshCw, Plus, Search, Filter, Edit3, Trash2, Star, Eye } from '../../../components/icons';
+import { Package, Plus, Search, Filter, Edit3, Trash2, Star, Eye } from '../../../components/icons';
 import { productApi } from '../../../services/productApi';
 import { uploadApi } from '../../../services/uploadApi';
 import { categoryApi } from '../../../services/categoryApi';
 import { resolveImageUrl } from '../../../utils/imageUrl';
+import storefrontApi from '../../../services/storefrontApi';
+
+// Storefront (customer-facing catalogue) helpers
+const PHOTO_KINDS = [
+  { value: 'Product', label: 'Product' },
+  { value: 'InRoom', label: 'In room' },
+  { value: 'Material', label: 'Material' },
+  { value: 'Detail', label: 'Detail' },
+];
+const imageKey = (img) => String(img?.id ?? img?.url ?? img);
+const specsToText = (specs) => (Array.isArray(specs) ? specs.map((s) => `${s.label}: ${s.value}`).join('\n') : '');
+const textToSpecs = (text) =>
+  text
+    .split('\n')
+    .map((line) => line.split(':'))
+    .filter((parts) => parts.length >= 2 && parts[0].trim() && parts.slice(1).join(':').trim())
+    .map((parts) => ({ label: parts[0].trim(), value: parts.slice(1).join(':').trim() }));
 
 
 const emptyForm = {
@@ -20,11 +38,29 @@ const emptyForm = {
   description: '',
   featured: false,
   images: [],
+  // Storefront fields
+  collectionId: '',
+  slug: '',
+  shortDescription: '',
+  material: '',
+  dimensions: '',
+  finishes: [],
+  sizeOptions: '',
+  specsText: '',
+  materialsCare: '',
+  isMadeToOrder: false,
+  leadTimeWeeks: '',
+  isPublished: true,
+  photoKinds: {},
 };
+
+// Same input styling as the rest of this form
+const inputClass = 'w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50';
 
 const ProductsManagementPage = () => {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [collections, setCollections] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -62,6 +98,10 @@ const ProductsManagementPage = () => {
     fetchProducts();
   }, [fetchProducts]);
 
+  useEffect(() => {
+    storefrontApi.getCollections().then(setCollections).catch(() => setCollections([]));
+  }, []);
+
   const handleOpenAddModal = () => {
     setCurrentProduct(null);
     setFormData(emptyForm);
@@ -79,6 +119,19 @@ const ProductsManagementPage = () => {
       description: product.description || '',
       featured: product.featured === true,
       images: product.photos || [],
+      collectionId: product.collectionId ? String(product.collectionId) : '',
+      slug: product.slug || '',
+      shortDescription: product.shortDescription || '',
+      material: product.material || '',
+      dimensions: product.dimensions || '',
+      finishes: Array.isArray(product.finishes) ? product.finishes : [],
+      sizeOptions: Array.isArray(product.sizeOptions) ? product.sizeOptions.join(', ') : '',
+      specsText: specsToText(product.specs),
+      materialsCare: product.materialsCare || '',
+      isMadeToOrder: product.isMadeToOrder === true,
+      leadTimeWeeks: product.leadTimeWeeks != null ? String(product.leadTimeWeeks) : '',
+      isPublished: product.isPublished !== false,
+      photoKinds: Object.fromEntries((product.photos || []).map((p) => [imageKey(p), p.kind || 'Product'])),
     });
     setIsModalOpen(true);
   };
@@ -141,6 +194,22 @@ const ProductsManagementPage = () => {
         productData.description = formData.description.trim();
       }
 
+      // Storefront fields
+      Object.assign(productData, {
+        collectionId: formData.collectionId ? parseInt(formData.collectionId) : null,
+        shortDescription: formData.shortDescription.trim(),
+        material: formData.material.trim(),
+        dimensions: formData.dimensions.trim(),
+        finishes: formData.finishes.filter((f) => f.name.trim()).map((f) => ({ name: f.name.trim(), hex: f.hex })),
+        sizeOptions: formData.sizeOptions.split(',').map((s) => s.trim()).filter(Boolean),
+        specs: textToSpecs(formData.specsText),
+        materialsCare: formData.materialsCare.trim(),
+        isMadeToOrder: formData.isMadeToOrder,
+        leadTimeWeeks: formData.leadTimeWeeks === '' ? null : parseInt(formData.leadTimeWeeks),
+        isPublished: formData.isPublished,
+      });
+      if (formData.slug.trim()) productData.slug = formData.slug.trim().toLowerCase();
+
       // 1. Separate existing image URLs from new file uploads
       // ImageUpload stores items as { id, url: base64, file: File, name } for new images
       // and { id, url: "http://...", ... } for existing images (no .file property)
@@ -160,8 +229,12 @@ const ProductsManagementPage = () => {
         }
       }
 
-      // 3. Combine URLs (as plain strings) and assign to productData
-      productData.photos = [...existingUrls, ...newUrls];
+      // 3. Combine URLs with their storefront role (Product / In room / Material / Detail)
+      const kindOf = (img) => formData.photoKinds[imageKey(img)] || 'Product';
+      productData.photos = [
+        ...existingImages.map((img, i) => ({ url: existingUrls[i], kind: kindOf(img) })),
+        ...newUrls.map((url, i) => ({ url, kind: kindOf(newImageItems[i]) })),
+      ].map((p, i) => ({ ...p, sortOrder: i }));
 
       console.log('Sending product data:', productData);
 
@@ -233,13 +306,13 @@ const ProductsManagementPage = () => {
               {imageUrl ? (
                 <img src={imageUrl} alt={value} className="w-full h-full object-cover" />
               ) : (
-                <Package className="w-6 h-6 text-cyan-500" />
+                <Package className="w-[18px] h-[18px] text-brand-600" />
               )}
             </div>
             <div>
               <div className="font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 {value}
-                {product.featured && <Star className="w-4 h-4 text-amber-500 fill-amber-500" />}
+                {product.featured && <Star className="w-4 h-4 text-brand-600 fill-brand-600" />}
               </div>
               <div className="text-xs text-slate-500">{getCategoryLabel(product)}</div>
             </div>
@@ -274,13 +347,22 @@ const ProductsManagementPage = () => {
       render: (featured, product) => (
         <div className="flex flex-col gap-1">
           {featured && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 w-fit">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-brand-100 text-brand-800 dark:bg-brand-900/30 dark:text-brand-300 w-fit">
               Featured
             </span>
           )}
-          {product.stockQuantity === 0 && (
+          {product.isMadeToOrder ? (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-brand-100 text-brand-800 dark:bg-brand-900/30 dark:text-brand-300 w-fit">
+              Made to order
+            </span>
+          ) : product.stockQuantity === 0 && (
             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300 w-fit">
               Out of Stock
+            </span>
+          )}
+          {product.isPublished === false && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300 w-fit">
+              Hidden
             </span>
           )}
         </div>
@@ -291,7 +373,7 @@ const ProductsManagementPage = () => {
       accessor: 'id',
       render: (_, product) => (
         <div className="flex items-center gap-2">
-          <button onClick={() => handleOpenEditModal(product)} className="p-2 text-slate-400 hover:text-cyan-500 transition-colors">
+          <button onClick={() => handleOpenEditModal(product)} className="p-2 text-slate-400 hover:text-brand-600 transition-colors">
             <Edit3 className="w-4 h-4" />
           </button>
           <button onClick={() => handleOpenDeleteModal(product)} className="p-2 text-slate-400 hover:text-red-500 transition-colors">
@@ -304,60 +386,43 @@ const ProductsManagementPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <GlassCard variant="standard" className="border-none shadow-xl shadow-slate-200/50 dark:shadow-none">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center space-x-4">
-            <div className="p-3 bg-gradient-to-br from-purple-400 to-pink-500 rounded-2xl shadow-lg shadow-purple-500/30">
-              <Package className="w-8 h-8 text-white" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-slate-400 bg-clip-text text-transparent">
-                Products Management
-              </h1>
-              <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                Manage finished products for public catalog
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button variant="glass-secondary" onClick={() => fetchProducts(true)}>
-              <RefreshCw className="w-4 h-4" />
+      <PageBar
+        actions={
+          <>
+            <RefreshButton onClick={() => fetchProducts(true)} label="Refresh products" />
+            <Button variant="primary" onClick={handleOpenAddModal} className="flex items-center gap-2">
+              <Plus className="w-4 h-4" /> Add product
             </Button>
-            <Button variant="primary" onClick={handleOpenAddModal} className="flex items-center gap-2 shadow-lg shadow-purple-500/25">
-              <Plus className="w-5 h-5" />
-              Add Product
-            </Button>
-          </div>
-        </div>
-      </GlassCard>
+          </>
+        }
+      />
 
       {/* Analytics */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <GlassCard className="p-4 flex items-center gap-4">
-          <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-xl flex items-center justify-center">
-            <Package className="w-6 h-6 text-purple-600" />
+        <GlassCard className="p-4 flex items-center gap-3">
+          <div className="w-9 h-9 shrink-0 bg-brand-100 dark:bg-brand-900/30 rounded-lg flex items-center justify-center">
+            <Package className="w-[18px] h-[18px] text-brand-600" />
           </div>
           <div>
-            <div className="text-2xl font-bold">{products.length}</div>
+            <div className="text-xl font-bold text-slate-900 dark:text-slate-100">{products.length}</div>
             <div className="text-xs text-slate-500">Total Products</div>
           </div>
         </GlassCard>
-        <GlassCard className="p-4 flex items-center gap-4">
-          <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/30 rounded-xl flex items-center justify-center">
-            <Star className="w-6 h-6 text-amber-600" />
+        <GlassCard className="p-4 flex items-center gap-3">
+          <div className="w-9 h-9 shrink-0 bg-brand-100 dark:bg-brand-900/30 rounded-lg flex items-center justify-center">
+            <Star className="w-[18px] h-[18px] text-brand-600" />
           </div>
           <div>
-            <div className="text-2xl font-bold">{products.filter(p => p.featured).length}</div>
+            <div className="text-xl font-bold text-slate-900 dark:text-slate-100">{products.filter(p => p.featured).length}</div>
             <div className="text-xs text-slate-500">Featured</div>
           </div>
         </GlassCard>
-        <GlassCard className="p-4 flex items-center gap-4">
-          <div className="w-12 h-12 bg-red-100 dark:bg-red-900/30 rounded-xl flex items-center justify-center">
-            <Eye className="w-6 h-6 text-red-600" />
+        <GlassCard className="p-4 flex items-center gap-3">
+          <div className="w-9 h-9 shrink-0 bg-red-100 dark:bg-red-900/30 rounded-lg flex items-center justify-center">
+            <Eye className="w-[18px] h-[18px] text-red-600" />
           </div>
           <div>
-            <div className="text-2xl font-bold">{products.filter(p => p.stockQuantity === 0).length}</div>
+            <div className="text-xl font-bold text-slate-900 dark:text-slate-100">{products.filter(p => p.stockQuantity === 0).length}</div>
             <div className="text-xs text-slate-500">Out of Stock</div>
           </div>
         </GlassCard>
@@ -371,7 +436,7 @@ const ProductsManagementPage = () => {
             <input
               type="text"
               placeholder="Search products..."
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-purple-500/50"
+              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -379,7 +444,7 @@ const ProductsManagementPage = () => {
           <div className="flex items-center gap-2 min-w-[200px]">
             <Filter className="w-5 h-5 text-slate-400" />
             <select
-              className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-purple-500/50"
+              className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
             >
@@ -391,7 +456,7 @@ const ProductsManagementPage = () => {
 
         {loading ? (
           <div className="text-center py-20">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500 mx-auto"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-500 mx-auto"></div>
             <p className="text-slate-500 mt-4 font-bold uppercase tracking-widest">Loading Products...</p>
           </div>
         ) : (
@@ -415,7 +480,7 @@ const ProductsManagementPage = () => {
               required
               name="name"
               type="text"
-              className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-purple-500/50"
+              className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
               value={formData.name}
               onChange={handleInputChange}
               placeholder="e.g. Custom Dining Table"
@@ -428,7 +493,7 @@ const ProductsManagementPage = () => {
               <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Category</label>
               <select
                 name="categoryId"
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-purple-500/50"
+                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
                 value={formData.categoryId}
                 onChange={handleInputChange}
               >
@@ -443,7 +508,7 @@ const ProductsManagementPage = () => {
                 required
                 name="color"
                 type="text"
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-purple-500/50"
+                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
                 value={formData.color}
                 onChange={handleInputChange}
                 placeholder="e.g. Natural Oak"
@@ -460,7 +525,7 @@ const ProductsManagementPage = () => {
                 type="number"
                 step="0.01"
                 min="0"
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-purple-500/50"
+                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
                 value={formData.price}
                 onChange={handleInputChange}
                 placeholder="15000.00"
@@ -475,7 +540,7 @@ const ProductsManagementPage = () => {
                 name="stockQuantity"
                 type="number"
                 min="0"
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-purple-500/50"
+                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
                 value={formData.stockQuantity}
                 onChange={handleInputChange}
                 placeholder="0"
@@ -489,7 +554,7 @@ const ProductsManagementPage = () => {
             <textarea
               name="description"
               rows="3"
-              className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-purple-500/50"
+              className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
               value={formData.description}
               onChange={handleInputChange}
               placeholder="Detailed product description..."
@@ -502,7 +567,7 @@ const ProductsManagementPage = () => {
               id="featured"
               name="featured"
               type="checkbox"
-              className="w-4 h-4 accent-purple-500 rounded"
+              className="w-4 h-4 accent-brand-600 rounded"
               checked={formData.featured}
               onChange={handleInputChange}
             />
@@ -511,6 +576,104 @@ const ProductsManagementPage = () => {
             </label>
           </div>
 
+
+          {/* ── Storefront details (shown to customers on the website) ── */}
+          <fieldset className="space-y-4 border-t border-slate-200 dark:border-slate-700 pt-4">
+            <legend className="text-sm font-semibold text-slate-900 dark:text-white">Storefront details</legend>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Collection (room)</label>
+                <select name="collectionId" className={inputClass} value={formData.collectionId} onChange={handleInputChange}>
+                  <option value="">— None —</option>
+                  {collections.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">URL slug</label>
+                <input name="slug" type="text" className={inputClass} value={formData.slug} onChange={handleInputChange} placeholder="auto from name" />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Short description</label>
+              <input name="shortDescription" type="text" maxLength={300} className={inputClass} value={formData.shortDescription} onChange={handleInputChange} placeholder="One or two lines shown under the product name" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Material</label>
+                <input name="material" type="text" className={inputClass} value={formData.material} onChange={handleInputChange} placeholder="e.g. Walnut" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Dimensions</label>
+                <input name="dimensions" type="text" className={inputClass} value={formData.dimensions} onChange={handleInputChange} placeholder="W 180 × D 85 × H 80 cm" />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Finishes</label>
+              {formData.finishes.map((f, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    aria-label={`Colour for finish ${i + 1}`}
+                    className="h-10 w-12 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent"
+                    value={f.hex}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, finishes: prev.finishes.map((x, j) => (j === i ? { ...x, hex: e.target.value.toUpperCase() } : x)) }))}
+                  />
+                  <input
+                    type="text"
+                    aria-label={`Name for finish ${i + 1}`}
+                    className={inputClass}
+                    value={f.name}
+                    placeholder="e.g. Natural oak"
+                    onChange={(e) => setFormData((prev) => ({ ...prev, finishes: prev.finishes.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) }))}
+                  />
+                  <button type="button" className="p-2 text-slate-400 hover:text-red-500" aria-label="Remove finish"
+                    onClick={() => setFormData((prev) => ({ ...prev, finishes: prev.finishes.filter((_, j) => j !== i) }))}>
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+              <button type="button" className="text-sm font-medium text-brand-600 dark:text-brand-400"
+                onClick={() => setFormData((prev) => ({ ...prev, finishes: [...prev.finishes, { name: '', hex: '#C5A37A' }] }))}>
+                + Add finish
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Size options</label>
+              <input name="sizeOptions" type="text" className={inputClass} value={formData.sizeOptions} onChange={handleInputChange} placeholder="160 × 200 cm, 180 × 200 cm (comma separated)" />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Specifications</label>
+              <textarea name="specsText" rows="3" className={inputClass} value={formData.specsText} onChange={handleInputChange} placeholder={'One per line, e.g.\nFrame: Solid timber\nUpholstery: Textured fabric'} />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Materials & care</label>
+              <textarea name="materialsCare" rows="2" className={inputClass} value={formData.materialsCare} onChange={handleInputChange} placeholder="How to look after this piece" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 items-end">
+              <label className="flex items-center gap-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input name="isMadeToOrder" type="checkbox" className="w-4 h-4 accent-brand-600 rounded" checked={formData.isMadeToOrder} onChange={handleInputChange} />
+                Made to order (50% deposit)
+              </label>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Lead time (weeks)</label>
+                <input name="leadTimeWeeks" type="number" min="0" max="52" className={inputClass} value={formData.leadTimeWeeks} onChange={handleInputChange} placeholder="e.g. 4" />
+              </div>
+            </div>
+
+            <label className="flex items-center gap-3 text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
+              <input name="isPublished" type="checkbox" className="w-4 h-4 accent-brand-600 rounded" checked={formData.isPublished} onChange={handleInputChange} />
+              Show on the website
+            </label>
+          </fieldset>
+
           {/* Image Upload */}
           <ImageUpload
             images={formData.images}
@@ -518,6 +681,27 @@ const ProductsManagementPage = () => {
             maxImages={5}
             label="Product Images"
           />
+
+          {/* Photo roles drive the product page gallery thumbnails */}
+          {formData.images.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-slate-700 dark:text-slate-300">Photo roles on the website</p>
+              {formData.images.map((img, i) => (
+                <div key={imageKey(img)} className="flex items-center gap-3">
+                  <img src={img.file ? img.url : resolveImageUrl(img.url || img)} alt="" className="w-10 h-10 rounded-lg object-cover bg-slate-100" />
+                  <span className="text-sm text-slate-500 dark:text-slate-400 w-14">#{i + 1}</span>
+                  <select
+                    aria-label={`Role for photo ${i + 1}`}
+                    className={inputClass}
+                    value={formData.photoKinds[imageKey(img)] || 'Product'}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, photoKinds: { ...prev.photoKinds, [imageKey(img)]: e.target.value } }))}
+                  >
+                    {PHOTO_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+                  </select>
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="flex gap-3 pt-2">
             <Button type="button" variant="secondary" className="flex-1" onClick={() => setIsModalOpen(false)}>
@@ -546,7 +730,7 @@ const ProductsManagementPage = () => {
             </Button>
             <Button
               variant="primary"
-              className="flex-1 bg-red-500 hover:bg-red-600 border-red-500 shadow-lg shadow-red-500/20"
+              className="flex-1 bg-red-500 hover:bg-red-600 border-red-500 shadow-sm shadow-red-500/20"
               onClick={handleDelete}
               disabled={formLoading}
             >

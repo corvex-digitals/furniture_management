@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import GlassCard from '../../../components/common/GlassCard';
+import PageBar, { RefreshButton } from '../../../components/common/PageBar';
 import Button from '../../../components/common/Button';
 import Table from '../../../components/common/Table';
 import Modal from '../../../components/common/Modal';
 import ImageUpload from '../../../components/common/ImageUpload';
-import { Database, Package, RefreshCw, Plus, Search, Filter, Edit3, Trash2, AlertTriangle, Layers } from '../../../components/icons';
+import { Package, Plus, Search, Filter, Edit3, Trash2, AlertTriangle, Layers } from '../../../components/icons';
 import { useAuth } from '../../../context/AuthContext';
 import { stockApi, stockApiHelpers } from '../../../services/stockApi';
 
@@ -187,7 +188,7 @@ const StockPage = () => {
               {imageUrl ? (
                 <img src={imageUrl} alt={name} className="w-full h-full object-cover" />
               ) : (
-                <Layers className="w-5 h-5 text-amber-500" />
+                <Layers className="w-5 h-5 text-brand-600" />
               )}
             </div>
             <div>
@@ -210,7 +211,7 @@ const StockPage = () => {
             </span>
             {numQty < 20 && (
               <div className="group relative">
-                <AlertTriangle className="w-4 h-4 text-amber-500 animate-pulse" />
+                <AlertTriangle className="w-4 h-4 text-brand-600 animate-pulse" />
                 <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
                   Low Stock Warning!
                 </div>
@@ -227,7 +228,7 @@ const StockPage = () => {
         <div className="text-xs text-slate-500 space-y-0.5">
           {size && <div>Size: {size}</div>}
           {item.thickness && <div>Thickness: {item.thickness}</div>}
-          {item.laminated && <div className="text-amber-600 font-medium">Laminated</div>}
+          {item.laminated && <div className="text-brand-600 font-medium">Laminated</div>}
         </div>
       )
     },
@@ -244,7 +245,7 @@ const StockPage = () => {
       accessor: 'id',
       render: (_, item) => (
         <div className="flex items-center gap-2">
-          <button onClick={() => handleOpenEditModal(item)} className="p-2 text-slate-400 hover:text-amber-500 transition-colors">
+          <button onClick={() => handleOpenEditModal(item)} className="p-2 text-slate-400 hover:text-brand-600 transition-colors">
             <Edit3 className="w-4 h-4" />
           </button>
           <button onClick={() => handleOpenDeleteModal(item)} className="p-2 text-slate-400 hover:text-red-500 transition-colors">
@@ -257,52 +258,39 @@ const StockPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <GlassCard variant="standard" className="border-none shadow-xl shadow-slate-200/50 dark:shadow-none">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center space-x-4">
-            <div className="p-3 bg-gradient-to-br from-amber-500 to-orange-500 rounded-2xl shadow-lg shadow-amber-500/25">
-              <Database className="w-8 h-8 text-white" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-slate-400 bg-clip-text text-transparent">
-                Inventory
-              </h1>
-              <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                Real-time raw materials and inventory control
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button variant="glass-secondary" onClick={() => fetchStock(true)}>
-              <RefreshCw className="w-4 h-4" />
+      <PageBar
+        actions={
+          <>
+            <RefreshButton onClick={() => fetchStock(true)} label="Refresh inventory" />
+            <Button variant="primary" onClick={handleOpenAddModal} className="flex items-center gap-2">
+              <Plus className="w-4 h-4" /> Add material
             </Button>
-            <Button variant="primary" onClick={handleOpenAddModal} className="flex items-center gap-2 shadow-lg shadow-amber-500/25 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600">
-              <Plus className="w-5 h-5" />
-              Add Material
-            </Button>
-          </div>
-        </div>
-      </GlassCard>
+          </>
+        }
+      />
 
       {/* Analytics Mini-Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <GlassCard className="p-4 flex items-center gap-4">
-          <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/30 rounded-xl flex items-center justify-center">
-            <Package className="w-6 h-6 text-amber-600" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold">{stockItems.length}</div>
-            <div className="text-xs text-slate-500">Total Items</div>
+        <GlassCard className="p-4">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 shrink-0 bg-brand-100 dark:bg-brand-900/30 rounded-lg flex items-center justify-center">
+              <Package className="w-[18px] h-[18px] text-brand-600 dark:text-brand-300" />
+            </div>
+            <div>
+              <div className="text-xl font-bold text-slate-900 dark:text-slate-100">{stockItems.length}</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">Total items</div>
+            </div>
           </div>
         </GlassCard>
-        <GlassCard className="p-4 flex items-center gap-4">
-          <div className="w-12 h-12 bg-red-100 dark:bg-red-900/30 rounded-xl flex items-center justify-center">
-            <AlertTriangle className="w-6 h-6 text-red-500" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold">{stockItems.filter(i => i.quantity < 20).length}</div>
-            <div className="text-xs text-slate-500">Low Stock</div>
+        <GlassCard className="p-4">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 shrink-0 bg-red-100 dark:bg-red-900/30 rounded-lg flex items-center justify-center">
+              <AlertTriangle className="w-[18px] h-[18px] text-red-600 dark:text-red-400" />
+            </div>
+            <div>
+              <div className="text-xl font-bold text-slate-900 dark:text-slate-100">{stockItems.filter(i => i.quantity < 20).length}</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">Low stock</div>
+            </div>
           </div>
         </GlassCard>
       </div>
@@ -315,7 +303,7 @@ const StockPage = () => {
             <input
               type="text"
               placeholder="Search by material name or category..."
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/50"
+              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -323,7 +311,7 @@ const StockPage = () => {
           <div className="flex items-center gap-2 min-w-[200px]">
             <Filter className="w-5 h-5 text-slate-400" />
             <select
-              className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/50"
+              className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
             >
@@ -335,7 +323,7 @@ const StockPage = () => {
 
         {loading ? (
           <div className="text-center py-20">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-amber-500 mx-auto"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-500 mx-auto"></div>
             <p className="text-slate-500 mt-4 font-bold uppercase tracking-widest">Loading Inventory...</p>
           </div>
         ) : (
@@ -351,7 +339,7 @@ const StockPage = () => {
               Material Name <span className="text-red-500">*</span>
             </label>
             <input required name="name" type="text"
-              className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/50"
+              className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
               value={formData.name} onChange={handleInputChange} placeholder="e.g. Pine Board 18mm" />
           </div>
 
@@ -359,13 +347,13 @@ const StockPage = () => {
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Quantity <span className="text-red-500">*</span></label>
               <input required name="quantity" type="number" min="0"
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/50"
+                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
                 value={formData.quantity} onChange={handleInputChange} />
             </div>
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Size</label>
               <input name="size" type="text"
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/50"
+                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
                 value={formData.size} onChange={handleInputChange} placeholder="e.g. 120x240cm" />
             </div>
           </div>
@@ -374,7 +362,7 @@ const StockPage = () => {
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Category</label>
               <select name="categoryId"
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/50"
+                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
                 value={formData.categoryId} onChange={handleInputChange}>
                 {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
@@ -382,7 +370,7 @@ const StockPage = () => {
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Origin <span className="text-red-500">*</span></label>
               <select name="origin"
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/50"
+                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
                 value={formData.origin} onChange={handleInputChange}>
                 <option value="Local">Local</option>
                 <option value="Imported">Imported</option>
@@ -394,13 +382,13 @@ const StockPage = () => {
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Color</label>
               <input name="color" type="text"
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/50"
+                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
                 value={formData.color} onChange={handleInputChange} placeholder="e.g. Natural Oak" />
             </div>
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Thickness</label>
               <input name="thickness" type="text"
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/50"
+                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
                 value={formData.thickness} onChange={handleInputChange} placeholder="e.g. 18mm" />
             </div>
           </div>
@@ -408,12 +396,12 @@ const StockPage = () => {
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Type Note</label>
             <input name="typeNote" type="text"
-              className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/50"
+              className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50"
               value={formData.typeNote} onChange={handleInputChange} placeholder="Optional notes about the material type" />
           </div>
 
           <div className="flex items-center gap-3 py-1">
-            <input id="laminated" name="laminated" type="checkbox" className="w-4 h-4 accent-amber-500 rounded"
+            <input id="laminated" name="laminated" type="checkbox" className="w-4 h-4 accent-brand-600 rounded"
               checked={formData.laminated} onChange={handleInputChange} />
             <label htmlFor="laminated" className="text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer">Laminated surface</label>
           </div>
@@ -437,7 +425,7 @@ const StockPage = () => {
           </p>
           <div className="flex gap-3 pt-2">
             <Button variant="secondary" className="flex-1" onClick={() => setIsDeleteModalOpen(false)}>Keep Item</Button>
-            <Button variant="primary" className="flex-1 bg-red-500 hover:bg-red-600 border-red-500 shadow-lg shadow-red-500/20"
+            <Button variant="primary" className="flex-1 bg-red-500 hover:bg-red-600 border-red-500 shadow-sm shadow-red-500/20"
               onClick={handleDelete} disabled={formLoading}>
               {formLoading ? 'Removing...' : 'Confirm Remove'}
             </Button>
