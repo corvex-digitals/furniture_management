@@ -13,7 +13,7 @@ export const todoApi = {
    * @returns {Promise<Array>} List of todo items
    */
   getTodos: async (params = {}) => {
-    return api.get('/api/todo', params);
+    return api.get('/api/todos', params);
   },
 
   /**
@@ -23,7 +23,7 @@ export const todoApi = {
    * @returns {Promise<Object>} Todo item details
    */
   getTodoById: async (id) => {
-    return api.get(`/api/todo/${id}`);
+    return api.get(`/api/todos/${id}`);
   },
 
   /**
@@ -33,7 +33,7 @@ export const todoApi = {
    * @returns {Promise<Object>} Created todo item
    */
   addTodo: async (todoData) => {
-    return api.post('/api/todo', todoData);
+    return api.post('/api/todos', todoData);
   },
 
   /**
@@ -44,7 +44,7 @@ export const todoApi = {
    * @returns {Promise<Object>} Updated todo item
    */
   updateTodo: async (id, todoData) => {
-    return api.put(`/api/todo/${id}`, todoData);
+    return api.put(`/api/todos/${id}`, todoData);
   },
 
   /**
@@ -53,8 +53,13 @@ export const todoApi = {
    * @param {number} id - Todo ID
    * @returns {Promise<Object>} Deletion confirmation
    */
+  /** Toggle done / not done (allowed for any admin). PATCH /api/todos/{id}/toggle */
+  toggleTodo: async (id) => {
+    return api.patch(`/api/todos/${id}/toggle`);
+  },
+
   deleteTodo: async (id) => {
-    return api.delete(`/api/todo/${id}`);
+    return api.delete(`/api/todos/${id}`);
   }
 };
 

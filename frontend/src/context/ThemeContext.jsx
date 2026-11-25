@@ -22,22 +22,15 @@ export const ThemeProvider = ({ children }) => {
   });
 
   useEffect(() => {
-    // Apply theme to document immediately
-    const root = document.documentElement;
-    
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    
-    // Store theme preference
+    // The `dark` class itself is applied by <ThemeScope> (admin routes only);
+    // here we only persist the preference.
     localStorage.setItem('ah_theme', theme);
-    
+
     // Remove no-transition class after a brief delay to enable smooth transitions
-    setTimeout(() => {
-      root.classList.remove('no-transition');
+    const timer = setTimeout(() => {
+      document.documentElement.classList.remove('no-transition');
     }, 100);
+    return () => clearTimeout(timer);
   }, [theme]);
 
   const toggleTheme = () => {

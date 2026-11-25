@@ -16,7 +16,7 @@ const EmptyState = ({
   );
 
   return (
-    <div className={`bg-white/60 backdrop-blur-md border border-white/30 rounded-2xl shadow-lg shadow-black/5 p-12 text-center ${className}`}>
+    <div className={`bg-white border border-white/30 rounded-2xl shadow-sm shadow-black/5 p-12 text-center ${className}`}>
       <div className="flex flex-col items-center">
         <div className="mb-4">
           {icon || defaultIcon}

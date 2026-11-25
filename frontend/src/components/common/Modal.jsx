@@ -9,7 +9,7 @@ const Modal = ({ isOpen, onClose, title, children, size = "medium" }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/50 dark:bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-slate-900/50 dark:bg-black/70 flex items-center justify-center z-50 p-4">
       <div className={`bg-white dark:bg-slate-800 rounded-xl shadow-md border border-slate-200 dark:border-slate-700 w-full ${sizeClasses[size]} mx-4 max-h-[90vh] flex flex-col`}>
         {title && (
           <div className="flex justify-between items-center p-6 border-b border-slate-200 dark:border-slate-700 shrink-0">

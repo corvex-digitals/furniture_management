@@ -5,9 +5,11 @@
 
 import React from 'react';
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { useChartTheme, statusColor } from '../../utils/chartTheme';
 import { ShoppingCart, DollarSign, TrendingUp, Package } from '../../components/icons';
 
 const OrdersReportView = ({ data }) => {
+  const chart = useChartTheme();
   if (!data || !data.orders) {
     return <div className="text-center py-8 text-slate-600 dark:text-slate-400">No data available</div>;
   }
@@ -25,7 +27,6 @@ const OrdersReportView = ({ data }) => {
     value: count
   }));
 
-  const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
 
   // Revenue by product (top 10)
   const productRevenue = {};
@@ -50,33 +51,33 @@ const OrdersReportView = ({ data }) => {
     <div className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white">
+        <div className="rounded-xl p-6 text-white bg-brand-700">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-blue-100 text-sm font-medium">Total Orders</p>
+              <p className="text-brand-100 text-sm font-medium">Total Orders</p>
               <p className="text-3xl font-bold mt-2">{totalOrders}</p>
             </div>
-            <ShoppingCart className="w-12 h-12 text-blue-200" />
+            <ShoppingCart className="w-12 h-12 text-brand-200" />
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white">
+        <div className="rounded-xl p-6 text-white bg-brand-700">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-green-100 text-sm font-medium">Total Revenue</p>
+              <p className="text-brand-100 text-sm font-medium">Total Revenue</p>
               <p className="text-3xl font-bold mt-2">ETB {totalRevenue.toLocaleString()}</p>
             </div>
-            <DollarSign className="w-12 h-12 text-green-200" />
+            <DollarSign className="w-12 h-12 text-brand-200" />
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white">
+        <div className="rounded-xl p-6 text-white bg-brand-700">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-purple-100 text-sm font-medium">Avg Order Value</p>
+              <p className="text-brand-100 text-sm font-medium">Avg Order Value</p>
               <p className="text-3xl font-bold mt-2">ETB {avgOrderValue}</p>
             </div>
-            <TrendingUp className="w-12 h-12 text-purple-200" />
+            <TrendingUp className="w-12 h-12 text-brand-200" />
           </div>
         </div>
       </div>
@@ -84,7 +85,7 @@ const OrdersReportView = ({ data }) => {
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Order Status Distribution */}
-        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-lg">
+        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm">
           <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
             Order Status Distribution
           </h3>
@@ -97,43 +98,42 @@ const OrdersReportView = ({ data }) => {
                 labelLine={false}
                 label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
                 outerRadius={100}
-                fill="#8884d8"
-                dataKey="value"
+                                dataKey="value"
               >
                 {statusData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  <Cell key={`cell-${index}`} fill={statusColor(chart, entry.name)} stroke={chart.tooltip.backgroundColor} strokeWidth={2} />
                 ))}
               </Pie>
               <Tooltip 
-                contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px', color: '#fff' }}
+                contentStyle={chart.tooltip}
               />
             </PieChart>
           </ResponsiveContainer>
         </div>
 
         {/* Revenue by Product */}
-        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-lg">
+        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm">
           <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
             Top 10 Products by Revenue
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={revenueData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-              <XAxis dataKey="name" tick={{ fill: '#64748b', fontSize: 12 }} angle={-45} textAnchor="end" height={80} />
-              <YAxis tick={{ fill: '#64748b' }} />
+              <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+              <XAxis dataKey="name" tick={{ fill: chart.axis, fontSize: 12 }} angle={-45} textAnchor="end" height={80} />
+              <YAxis tick={{ fill: chart.axis }} />
               <Tooltip 
-                contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px', color: '#fff' }}
+                contentStyle={chart.tooltip}
                 formatter={(value) => `ETB ${value.toLocaleString()}`}
               />
               <Legend />
-              <Bar dataKey="revenue" fill="#10b981" name="Revenue (ETB)" />
+              <Bar dataKey="revenue" fill={chart.single} name="Revenue (ETB)" />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
       {/* Orders Table */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-lg overflow-hidden">
+      <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm overflow-hidden">
         <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
           All Orders
         </h3>
@@ -163,8 +163,8 @@ const OrdersReportView = ({ data }) => {
                   <td className="py-3 px-4">
                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
                       ${order.status === 'Delivered' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : ''}
-                      ${order.status === 'Pending' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300' : ''}
-                      ${order.status === 'Processing' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' : ''}
+                      ${order.status === 'Pending' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' : ''}
+                      ${order.status === 'Processing' ? 'bg-brand-100 text-brand-800 dark:bg-brand-900/30 dark:text-brand-300' : ''}
                       ${order.status === 'Cancelled' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' : ''}
                     `}>
                       {order.status || 'Unknown'}

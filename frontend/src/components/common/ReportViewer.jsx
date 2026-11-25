@@ -26,7 +26,7 @@ const ReportViewer = ({ data, reportType, onClose }) => {
   // Determine which report view to render based on data structure
   const renderReportView = () => {
     if (!data) {
-      return <div className="text-center py-8 text-slate-300">No data available</div>;
+      return <div className="text-center py-8 text-slate-600 dark:text-slate-400">No data available</div>;
     }
 
     // Detect report type from data structure or use reportType prop
@@ -72,11 +72,10 @@ const ReportViewer = ({ data, reportType, onClose }) => {
         {renderReportView()}
       </div>
 
-      <div className="mt-6 flex justify-end border-t border-white/20 pt-4">
+      <div className="mt-6 flex justify-end border-t border-slate-200 dark:border-slate-700 pt-4">
         <button
           onClick={onClose}
-          className="px-6 py-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 
-                     text-white rounded-lg transition-all duration-200 font-medium shadow-lg hover:shadow-xl"
+          className="px-6 py-2 rounded-lg font-medium transition-colors bg-brand-700 hover:bg-brand-800 text-white dark:bg-brand-400 dark:hover:bg-brand-300 dark:text-slate-900"
           aria-label="Close report viewer"
         >
           Close

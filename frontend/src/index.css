@@ -8,9 +8,81 @@
 @theme {
   /* Custom animations */
   --animate-fade-in-up: fadeInUp 0.5s ease-out;
+
+  /* ── AddHomes storefront palette (customer-facing pages) ── */
+  --color-ivory: #FAF8F4;        /* page canvas */
+  --color-sand: #E3D6C3;         /* hero, banners, stats band */
+  --color-surface: #F1EAE1;      /* alternate sections, spec panel */
+  --color-taupe: #CFC1B5;        /* secondary */
+  --color-card: #F6F4F0;         /* product image well */
+  --color-walnut: #6E4424;       /* primary actions, links, prices */
+  --color-walnut-dark: #5A371D;  /* hover/pressed */
+  --color-ink: #241A14;          /* text */
+  --color-muted: #6C5D51;        /* secondary text on light surfaces */
+  --color-muted-strong: #514235; /* secondary text on sand */
+  --color-line: #D9CCBD;         /* borders */
+  --color-footer: #1C1A18;
+  --color-footer-line: #3A3530;
+  --color-footer-muted: #C5BDB4;
+  --color-footer-dim: #AFA69C;
+  /* Status colours — all ≥ 4.5:1 on ivory and on their tints */
+  --color-olive: #5F6B45;        --color-olive-tint: #E9ECDF;   /* success / delivered */
+  --color-brick: #9A3B2E;        --color-brick-tint: #F5E3DE;   /* error / cancelled */
+  --color-ochre: #8A5F12;        --color-ochre-tint: #F5EAD3;   /* pending / in progress */
+
+  /* ── Admin: one brand accent (walnut scale, anchored at 700 = storefront walnut) ──
+     Use 600/700 for text & fills in light mode, 300/400 in dark mode (≥ 6:1 on dark surfaces). */
+  --color-brand-50: #FBF7F2;
+  --color-brand-100: #F4EADF;
+  --color-brand-200: #E8D5C0;
+  --color-brand-300: #D9BB9A;
+  --color-brand-400: #C89B72;
+  --color-brand-500: #8F5F38;
+  --color-brand-600: #7A4F2D;
+  --color-brand-700: #6E4424;
+  --color-brand-800: #5A371D;
+  --color-brand-900: #432916;
+  --color-brand-950: #2A190D;
+
+  /* Admin neutrals: the slate scale is retuned to warm stone greys so the admin matches
+     the storefront's charcoal/ivory while keeping the same contrast steps. */
+  --color-slate-50: #FAFAF9;
+  --color-slate-100: #F5F5F4;
+  --color-slate-200: #E7E5E4;
+  --color-slate-300: #D6D3D1;
+  --color-slate-400: #A8A29E;
+  --color-slate-500: #736C67;
+  --color-slate-600: #57534E;
+  --color-slate-700: #44403C;
+  --color-slate-800: #292524;
+  --color-slate-900: #1C1917;
+  --color-slate-950: #0C0A09;
+
+  --font-heading: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Open Sans', ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Custom keyframes */
+/* Home hero entrance (plays once on load): content rises into place, photo settles from a slight zoom */
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes heroSettle {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
 @keyframes fadeInUp {
   0% {
     opacity: 0;
@@ -27,11 +99,105 @@ body {
   @apply bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100;
 }
 
-/* Smooth transitions for theme changes - but not on initial load */
-html:not(.no-transition) * {
-  transition-property: background-color, border-color, color, fill, stroke;
-  transition-duration: 200ms;
-  transition-timing-function: ease-in-out;
+/* ── Storefront scope: every customer-facing layout renders inside .storefront ──
+   Kept in the base layer so Tailwind utilities (e.g. text-ivory on a heading) still win. */
+@layer base {
+  .storefront {
+    background-color: var(--color-ivory);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  .storefront h1,
+  .storefront h2,
+  .storefront h3,
+  .storefront h4 {
+    font-family: var(--font-heading);
+    font-weight: 500;
+    color: var(--color-ink);
+  }
+  .storefront :focus-visible {
+    outline: 2px solid var(--color-walnut);
+    outline-offset: 3px;
+  }
+  .storefront ::selection {
+    background: var(--color-sand);
+    color: var(--color-ink);
+  }
+  .storefront .no-scrollbar::-webkit-scrollbar { display: none; }
+  .storefront .no-scrollbar { scrollbar-width: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .storefront *,
+    .storefront *::before,
+    .storefront *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important; /* no staggered waits either: content appears at once */
+      transition-duration: 0.01ms !important;
+      transition-delay: 0ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ── Admin density: admin pages use a 15px root (storefront keeps 16px), so every rem-based
+   size — text, padding, icons — is ~6% smaller and the admin reads as a compact work tool. ── */
+html.admin-ui {
+  font-size: 15px;
+}
+
+/* ── Admin shell: brand headings and focus ring (utilities still win) ── */
+@layer base {
+  /* Tables and form fields default to 14px in the admin (anything that sets its own size still wins) */
+  .admin-shell table,
+  .admin-shell :where(input, select, textarea) {
+    font-size: 0.875rem;
+  }
+  .admin-shell :where(h1, h2, h3) {
+    font-family: var(--font-heading);
+    letter-spacing: -0.01em;
+  }
+  .admin-shell :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+  .dark .admin-shell :focus-visible {
+    outline-color: var(--color-brand-400);
+  }
+}
+
+/* ── Admin dark-mode safety net ──
+   Older admin pages set some light-mode text colours without a dark: variant, which leaves
+   them too faint on dark surfaces. Lift those (only when no dark: text colour is set).
+   Unlayered on purpose so it can override the utility. */
+.dark .admin-shell .text-slate-500:not([class*="dark:text-"]),
+.dark .admin-shell .text-slate-600:not([class*="dark:text-"]) {
+  color: var(--color-slate-400);
+}
+.dark .admin-shell :is(.text-slate-700, .text-slate-800, .text-slate-900):not([class*="dark:text-"]) {
+  color: var(--color-slate-100);
+}
+.dark .admin-shell :is(.text-brand-500, .text-brand-600, .text-brand-700, .text-brand-800):not([class*="dark:text-"]) {
+  color: var(--color-brand-400);
+}
+.dark .admin-shell .bg-slate-100:not([class*="dark:bg-"]) {
+  background-color: var(--color-slate-700);
+}
+.dark .admin-shell .bg-white:not([class*="dark:bg-"]):not(.rounded-full) {
+  background-color: var(--color-slate-800);
+}
+
+/* Smooth colour transitions for theme changes - but not on initial load.
+   In the base layer so any element's own transition utilities (e.g. a hover zoom) take precedence;
+   unlayered, this rule silently disabled every transform/opacity transition on the site. */
+@layer base {
+  html:not(.no-transition) * {
+    transition-property: background-color, border-color, color, fill, stroke;
+    transition-duration: 200ms;
+    transition-timing-function: ease-in-out;
+  }
 }
 
 /* Logout Modal Animations */
@@ -41,6 +207,15 @@ html:not(.no-transition) * {
   }
   to {
     opacity: 1;
+  }
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 

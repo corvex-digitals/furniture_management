@@ -42,7 +42,7 @@ const Table = ({
       {[...Array(5)].map((_, index) => (
         <tr key={index}>
           {columns.map((_, colIndex) => (
-            <td key={colIndex} className="px-6 py-4 whitespace-nowrap">
+            <td key={colIndex} className="px-4 py-3 whitespace-nowrap">
               <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse"></div>
             </td>
           ))}
@@ -67,7 +67,7 @@ const Table = ({
           const value = row[key];
           
           return (
-            <div key={key || colIndex} className={colIndex === 0 ? 'mb-3' : ''}>
+            <div key={`${key || "col"}-${colIndex}`} className={colIndex === 0 ? 'mb-3' : ''}>
               {colIndex === 0 ? (
                 <div className="font-medium text-slate-900 dark:text-slate-100">
                   {column.render ? column.render(value, row) : value}
@@ -119,8 +119,8 @@ const Table = ({
                     const label = column.label || column.header;
                     return (
                       <th
-                        key={key || idx}
-                        className={`px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider ${
+                        key={`${key || "col"}-${idx}`}
+                        className={`px-4 py-2.5 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider ${
                           column.sortable !== false && key ? 'cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors duration-200' : ''
                         }`}
                         onClick={column.sortable !== false && key ? () => handleSort(key) : undefined}
@@ -132,14 +132,14 @@ const Table = ({
                               <ChevronUp 
                                 className={`w-3 h-3 ${
                                   sortConfig.key === key && sortConfig.direction === 'asc' 
-                                    ? 'text-cyan-400' 
+                                    ? 'text-brand-600' 
                                     : 'text-slate-300 dark:text-slate-600'
                                 }`}
                               />
                               <ChevronDown 
                                 className={`w-3 h-3 -mt-1 ${
                                   sortConfig.key === key && sortConfig.direction === 'desc' 
-                                    ? 'text-cyan-400' 
+                                    ? 'text-brand-600' 
                                     : 'text-slate-300 dark:text-slate-600'
                                 }`}
                               />
@@ -174,7 +174,7 @@ const Table = ({
                       };
 
                       return (
-                        <td key={key || colIdx} className="px-6 py-4 whitespace-nowrap">
+                        <td key={`${key || "col"}-${colIdx}`} className="px-4 py-3 whitespace-nowrap text-sm">
                           {column.render ? column.render(value, row) : (
                             <div className="text-sm text-slate-900 dark:text-slate-100">
                               {renderDefault(value)}
@@ -215,7 +215,7 @@ const Table = ({
                       };
                       
                       return (
-                        <div key={key || colIndex} className={colIndex === 0 ? 'mb-3' : ''}>
+                        <div key={`${key || "col"}-${colIndex}`} className={colIndex === 0 ? 'mb-3' : ''}>
                           {colIndex === 0 ? (
                             <div className="font-medium text-slate-900 dark:text-slate-100">
                               {column.render ? column.render(value, row) : renderDefault(value)}

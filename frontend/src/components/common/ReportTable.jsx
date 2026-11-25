@@ -62,14 +62,14 @@ const ReportTable = ({
                         <ChevronUp 
                           className={`w-3 h-3 ${
                             sortConfig.key === column.key && sortConfig.direction === 'asc'
-                              ? 'text-cyan-400'
+                              ? 'text-brand-600'
                               : 'text-slate-300 dark:text-slate-600'
                           }`}
                         />
                         <ChevronDown 
                           className={`w-3 h-3 -mt-1 ${
                             sortConfig.key === column.key && sortConfig.direction === 'desc'
-                              ? 'text-cyan-400'
+                              ? 'text-brand-600'
                               : 'text-slate-300 dark:text-slate-600'
                           }`}
                         />

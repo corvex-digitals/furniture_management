@@ -86,8 +86,10 @@ export const apiRequest = async (endpoint, options = {}) => {
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       console.error('API Error Response:', errorData);
-      const errorMessage = errorData.message || `Request failed: ${response.statusText}`;
-      const errorDetails = errorData.details ? `\n${errorData.details.join('\n')}` : '';
+      // The backend nests errors as { error: { message, details } }; older handlers use { message }.
+      const errorMessage = errorData.message || errorData.error?.message || `Request failed: ${response.statusText}`;
+      const details = errorData.details || errorData.error?.details;
+      const errorDetails = details?.length ? `\n${details.join('\n')}` : '';
       throw new Error(errorMessage + errorDetails);
     }
 

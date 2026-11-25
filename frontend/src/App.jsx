@@ -6,6 +6,7 @@ import LogoutModal from './components/common/LogoutModal';
 import ScrollToTop from './components/common/ScrollToTop';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
+import ThemeScope from './context/ThemeScope';
 
 // Wrapper component to access auth context
 const AppContent = () => {
@@ -15,6 +16,7 @@ const AppContent = () => {
     <>
       <BrowserRouter>
         <ScrollToTop />
+        <ThemeScope />
         <AppRoutes />
       </BrowserRouter>
       <LogoutModal isOpen={showLogoutModal} onClose={closeLogoutModal} />

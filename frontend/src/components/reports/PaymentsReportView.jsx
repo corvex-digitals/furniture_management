@@ -5,9 +5,11 @@
 
 import React from 'react';
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { useChartTheme, statusColor } from '../../utils/chartTheme';
 import { DollarSign, CreditCard, CheckCircle, Clock } from '../../components/icons';
 
 const PaymentsReportView = ({ data }) => {
+  const chart = useChartTheme();
   if (!data || !data.payments) {
     return <div className="text-center py-8 text-slate-600 dark:text-slate-400">No data available</div>;
   }
@@ -25,7 +27,6 @@ const PaymentsReportView = ({ data }) => {
     value: count
   }));
 
-  const COLORS = ['#10b981', '#f59e0b', '#ef4444', '#3b82f6'];
 
   // Payment method distribution
   const methodCounts = payments.reduce((acc, payment) => {
@@ -49,43 +50,43 @@ const PaymentsReportView = ({ data }) => {
     <div className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white">
+        <div className="rounded-xl p-6 text-white bg-brand-700">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-green-100 text-sm font-medium">Total Amount</p>
+              <p className="text-brand-100 text-sm font-medium">Total Amount</p>
               <p className="text-3xl font-bold mt-2">ETB {totalAmount.toLocaleString()}</p>
             </div>
-            <DollarSign className="w-12 h-12 text-green-200" />
+            <DollarSign className="w-12 h-12 text-brand-200" />
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white">
+        <div className="rounded-xl p-6 text-white bg-brand-700">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-blue-100 text-sm font-medium">Total Payments</p>
+              <p className="text-brand-100 text-sm font-medium">Total Payments</p>
               <p className="text-3xl font-bold mt-2">{totalPayments}</p>
             </div>
-            <CreditCard className="w-12 h-12 text-blue-200" />
+            <CreditCard className="w-12 h-12 text-brand-200" />
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white">
+        <div className="rounded-xl p-6 text-white bg-brand-700">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-purple-100 text-sm font-medium">Avg Payment</p>
+              <p className="text-brand-100 text-sm font-medium">Avg Payment</p>
               <p className="text-3xl font-bold mt-2">ETB {avgPayment}</p>
             </div>
-            <CheckCircle className="w-12 h-12 text-purple-200" />
+            <CheckCircle className="w-12 h-12 text-brand-200" />
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-cyan-500 to-cyan-600 rounded-xl p-6 text-white">
+        <div className="rounded-xl p-6 text-white bg-brand-700">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-cyan-100 text-sm font-medium">Successful</p>
+              <p className="text-brand-100 text-sm font-medium">Successful</p>
               <p className="text-3xl font-bold mt-2">{successfulPayments}</p>
             </div>
-            <CheckCircle className="w-12 h-12 text-cyan-200" />
+            <CheckCircle className="w-12 h-12 text-brand-200" />
           </div>
         </div>
       </div>
@@ -93,7 +94,7 @@ const PaymentsReportView = ({ data }) => {
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Payment Status Distribution */}
-        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-lg">
+        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm">
           <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
             Payment Status Distribution
           </h3>
@@ -106,42 +107,41 @@ const PaymentsReportView = ({ data }) => {
                 labelLine={false}
                 label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
                 outerRadius={100}
-                fill="#8884d8"
-                dataKey="value"
+                                dataKey="value"
               >
                 {statusData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  <Cell key={`cell-${index}`} fill={statusColor(chart, entry.name)} stroke={chart.tooltip.backgroundColor} strokeWidth={2} />
                 ))}
               </Pie>
               <Tooltip 
-                contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px', color: '#fff' }}
+                contentStyle={chart.tooltip}
               />
             </PieChart>
           </ResponsiveContainer>
         </div>
 
         {/* Payment Method Distribution */}
-        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-lg">
+        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm">
           <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
             Payment Methods
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={methodData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-              <XAxis dataKey="name" tick={{ fill: '#64748b', fontSize: 12 }} />
-              <YAxis tick={{ fill: '#64748b' }} />
+              <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+              <XAxis dataKey="name" tick={{ fill: chart.axis, fontSize: 12 }} />
+              <YAxis tick={{ fill: chart.axis }} />
               <Tooltip 
-                contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px', color: '#fff' }}
+                contentStyle={chart.tooltip}
               />
               <Legend />
-              <Bar dataKey="value" fill="#3b82f6" name="Count" />
+              <Bar dataKey="value" fill={chart.single} name="Count" />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
       {/* Payments Table */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-lg overflow-hidden">
+      <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm overflow-hidden">
         <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
           All Payments
         </h3>
@@ -171,7 +171,7 @@ const PaymentsReportView = ({ data }) => {
                   <td className="py-3 px-4">
                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
                       ${(payment.status === 'Completed' || payment.status === 'Success') ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : ''}
-                      ${payment.status === 'Pending' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300' : ''}
+                      ${payment.status === 'Pending' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' : ''}
                       ${payment.status === 'Failed' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' : ''}
                       ${!payment.status || (payment.status !== 'Completed' && payment.status !== 'Success' && payment.status !== 'Pending' && payment.status !== 'Failed') ? 'bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300' : ''}
                     `}>

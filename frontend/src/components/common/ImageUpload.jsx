@@ -82,7 +82,7 @@ const ImageUpload = ({
             >
               <X className="w-3 h-3" />
             </button>
-            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="absolute bottom-0 left-0 right-0 from-black/60 p-2 opacity-0 group-hover:opacity-100 transition-opacity">
               <p className="text-white text-[10px] truncate">{preview.name || 'Image'}</p>
             </div>
           </div>
@@ -93,7 +93,7 @@ const ImageUpload = ({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="aspect-square rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-600 flex flex-col items-center justify-center text-slate-400 hover:text-cyan-500 hover:border-cyan-500 transition-colors bg-slate-50 dark:bg-slate-900"
+            className="aspect-square rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-600 flex flex-col items-center justify-center text-slate-400 hover:text-brand-600 hover:border-brand-500 transition-colors bg-slate-50 dark:bg-slate-900"
           >
             <Upload className="w-6 h-6" />
             <span className="text-[10px] font-bold mt-2 uppercase tracking-wider">Add Image</span>

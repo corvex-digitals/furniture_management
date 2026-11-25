@@ -5,9 +5,11 @@
 
 import React from 'react';
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { useChartTheme, statusColor } from '../../utils/chartTheme';
 import { Factory, CheckCircle, XCircle, Clock } from '../../components/icons';
 
 const ProductionReportView = ({ data }) => {
+  const chart = useChartTheme();
   if (!data || !data.records) {
     return <div className="text-center py-8 text-slate-600 dark:text-slate-400">No data available</div>;
   }
@@ -16,12 +18,11 @@ const ProductionReportView = ({ data }) => {
 
   // Status distribution
   const statusData = [
-    { name: 'Under Process', value: totalUnderProcess, color: '#f59e0b' },
-    { name: 'Completed', value: totalCompleted, color: '#10b981' },
-    { name: 'Rejected', value: totalRejected, color: '#ef4444' }
+    { name: 'Under Process', value: totalUnderProcess },
+    { name: 'Completed', value: totalCompleted },
+    { name: 'Rejected', value: totalRejected }
   ];
 
-  const COLORS = ['#f59e0b', '#10b981', '#ef4444'];
 
   // Production timeline (last 10 records)
   const timelineData = records.slice(0, 10).map(record => ({
@@ -33,33 +34,33 @@ const ProductionReportView = ({ data }) => {
     <div className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-gradient-to-br from-amber-500 to-amber-600 rounded-xl p-6 text-white">
+        <div className="rounded-xl p-6 text-white bg-brand-700">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-amber-100 text-sm font-medium">Under Process</p>
+              <p className="text-brand-100 text-sm font-medium">Under Process</p>
               <p className="text-3xl font-bold mt-2">{totalUnderProcess}</p>
             </div>
-            <Clock className="w-12 h-12 text-amber-200" />
+            <Clock className="w-12 h-12 text-brand-200" />
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white">
+        <div className="rounded-xl p-6 text-white bg-brand-700">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-green-100 text-sm font-medium">Completed</p>
+              <p className="text-brand-100 text-sm font-medium">Completed</p>
               <p className="text-3xl font-bold mt-2">{totalCompleted}</p>
             </div>
-            <CheckCircle className="w-12 h-12 text-green-200" />
+            <CheckCircle className="w-12 h-12 text-brand-200" />
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-xl p-6 text-white">
+        <div className="rounded-xl p-6 text-white bg-brand-700">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-red-100 text-sm font-medium">Rejected</p>
+              <p className="text-brand-100 text-sm font-medium">Rejected</p>
               <p className="text-3xl font-bold mt-2">{totalRejected}</p>
             </div>
-            <XCircle className="w-12 h-12 text-red-200" />
+            <XCircle className="w-12 h-12 text-brand-200" />
           </div>
         </div>
       </div>
@@ -67,7 +68,7 @@ const ProductionReportView = ({ data }) => {
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Status Distribution Pie Chart */}
-        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-lg">
+        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm">
           <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
             Production Status Distribution
           </h3>
@@ -80,42 +81,41 @@ const ProductionReportView = ({ data }) => {
                 labelLine={false}
                 label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
                 outerRadius={100}
-                fill="#8884d8"
-                dataKey="value"
+                                dataKey="value"
               >
                 {statusData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  <Cell key={`cell-${index}`} fill={statusColor(chart, entry.name)} stroke={chart.tooltip.backgroundColor} strokeWidth={2} />
                 ))}
               </Pie>
               <Tooltip 
-                contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px', color: '#fff' }}
+                contentStyle={chart.tooltip}
               />
             </PieChart>
           </ResponsiveContainer>
         </div>
 
         {/* Production Timeline */}
-        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-lg">
+        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm">
           <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
             Recent Production Quantities
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={timelineData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-              <XAxis dataKey="date" tick={{ fill: '#64748b', fontSize: 12 }} />
-              <YAxis tick={{ fill: '#64748b' }} />
+              <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+              <XAxis dataKey="date" tick={{ fill: chart.axis, fontSize: 12 }} />
+              <YAxis tick={{ fill: chart.axis }} />
               <Tooltip 
-                contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px', color: '#fff' }}
+                contentStyle={chart.tooltip}
               />
               <Legend />
-              <Line type="monotone" dataKey="quantity" stroke="#3b82f6" strokeWidth={2} name="Quantity" />
+              <Line type="monotone" dataKey="quantity" stroke={chart.single} strokeWidth={2} name="Quantity" />
             </LineChart>
           </ResponsiveContainer>
         </div>
       </div>
 
       {/* Production Records Table */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-lg overflow-hidden">
+      <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm overflow-hidden">
         <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
           Production Records
         </h3>
@@ -142,7 +142,7 @@ const ProductionReportView = ({ data }) => {
                       </span>
                     )}
                     {record.status === 'UnderProcess' && (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-100 text-brand-800 dark:bg-brand-900/30 dark:text-brand-300">
                         Under Process
                       </span>
                     )}
