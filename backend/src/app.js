@@ -51,6 +51,8 @@ app.use('/api/profile', profileRoutes);
 app.use('/api/audit-logs', auditLogRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/upload', uploadRoutes);
+// Customer-facing storefront (catalogue, content, inquiries, newsletter, guest tracking)
+app.use('/api/storefront', require('./routes/storefrontRoutes'));
 
 app.use(logger);
 app.use(errorHandler);

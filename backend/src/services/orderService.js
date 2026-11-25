@@ -45,10 +45,42 @@ async function getOrderById(id) {
     return order;
 }
 
+const ORDER_INCLUDE = {
+    user: { select: { id: true, fullName: true, username: true, role: true } },
+    deliveryAddress: true,
+    product: true,
+};
+
+/** AH-<year>-<zero-padded id>, e.g. AH-2026-00042. */
+const formatOrderNumber = (order) =>
+    `AH-${new Date(order.createdAt).getFullYear()}-${String(order.id).padStart(5, '0')}`;
+
+/** Create the order and stamp its human-friendly number in the same transaction. */
+async function createWithNumber(tx, data) {
+    const created = await tx.order.create({ data });
+    return tx.order.update({
+        where: { id: created.id },
+        data: { orderNumber: formatOrderNumber(created) },
+        include: ORDER_INCLUDE,
+    });
+}
+
+function badRequest(message) {
+    const err = new Error(message);
+    err.statusCode = 400;
+    return err;
+}
+
 /**
  * Create a new order.
- * Ready-made (productId provided): deduct FinishedProduct.stockQuantity in a transaction.
- * Custom (no productId, customNotes provided): create with status OrderSubmitted, no stock deduction.
+ *
+ * Catalogue orders (productId given):
+ *   - price is always computed on the server from the product (client totals are ignored);
+ *   - the chosen finish / size must be one of the product's options;
+ *   - in stock and not made to order → ready-made: stock is deducted, full payment;
+ *   - made to order (or not enough stock) → goes through production like a custom order
+ *     (isCustom = true, 50% deposit) while keeping the product link.
+ * Custom orders (no productId): created with status OrderSubmitted, no stock deduction.
  */
 async function createOrder(data, userId) {
     const {
@@ -58,75 +90,79 @@ async function createOrder(data, userId) {
         deliveryAddressId = null,
         customNotes = null,
         totalPrice = null,
+        selectedFinish = null,
+        selectedSize = null,
     } = data;
 
-    const isReadyMade = productId !== null && productId !== undefined;
-    const parsedTotalPrice = totalPrice ? parseFloat(totalPrice) : null;
+    const addressId = deliveryAddressId ? parseInt(deliveryAddressId) : null;
 
-    if (isReadyMade) {
-        // ── Ready-made order: deduct stock in a transaction ──
+    if (productId !== null && productId !== undefined) {
         return prisma.$transaction(async (tx) => {
             const product = await tx.finishedProduct.findUnique({ where: { id: parseInt(productId) } });
-            if (!product) {
+            if (!product || !product.isPublished) {
                 const err = new Error('Product not found');
                 err.statusCode = 404;
                 throw err;
             }
-            if (product.stockQuantity < quantity) {
-                const err = new Error(`Insufficient stock. Available: ${product.stockQuantity}, requested: ${quantity}`);
-                err.statusCode = 400;
-                throw err;
+
+            const finishes = Array.isArray(product.finishes) ? product.finishes : [];
+            const sizes = Array.isArray(product.sizeOptions) ? product.sizeOptions : [];
+            if (selectedFinish && !finishes.some((f) => f.name === selectedFinish)) {
+                throw badRequest(`"${selectedFinish}" is not an available finish for this product`);
+            }
+            if (selectedSize && !sizes.includes(selectedSize)) {
+                throw badRequest(`"${selectedSize}" is not an available size for this product`);
             }
 
-            // Deduct stock
+            const serverTotal = product.price !== null ? Number(product.price) * quantity : null;
+            const madeToOrder = product.isMadeToOrder || product.stockQuantity < quantity;
+
+            const common = {
+                userId,
+                productId: product.id,
+                productName: product.name,
+                quantity,
+                deliveryAddressId: addressId,
+                customNotes,
+                totalPrice: serverTotal,
+                selectedFinish: selectedFinish || null,
+                selectedSize: selectedSize || null,
+                status: 'OrderSubmitted',
+            };
+
+            if (madeToOrder) {
+                return createWithNumber(tx, {
+                    ...common,
+                    isCustom: true,
+                    depositAmount: serverTotal !== null ? serverTotal * 0.5 : null,
+                });
+            }
+
             await tx.finishedProduct.update({
-                where: { id: parseInt(productId) },
+                where: { id: product.id },
                 data: { stockQuantity: { decrement: quantity } },
             });
-
-            // Create order
-            return tx.order.create({
-                data: {
-                    userId,
-                    productId: parseInt(productId),
-                    productName,
-                    quantity,
-                    isCustom: false,
-                    deliveryAddressId: deliveryAddressId ? parseInt(deliveryAddressId) : null,
-                    customNotes,
-                    totalPrice: parsedTotalPrice,
-                    depositAmount: null, // full payment for ready-made
-                    status: 'OrderSubmitted',
-                },
-                include: {
-                    user: { select: { id: true, fullName: true, username: true, role: true } },
-                    deliveryAddress: true,
-                    product: true,
-                },
-            });
-        });
-    } else {
-        // ── Custom order: no stock deduction, calculate deposit ──
-        const depositAmount = parsedTotalPrice ? parsedTotalPrice * 0.5 : null;
-
-        return prisma.order.create({
-            data: {
-                userId,
-                productName,
-                quantity,
-                isCustom: true,
-                deliveryAddressId: deliveryAddressId ? parseInt(deliveryAddressId) : null,
-                customNotes,
-                totalPrice: parsedTotalPrice,
-                depositAmount,
-                status: 'OrderSubmitted',
-            },
-            include: {
-                user: { select: { id: true, fullName: true, username: true, role: true } },
-                deliveryAddress: true,
-            },
+            return createWithNumber(tx, { ...common, isCustom: false, depositAmount: null });
         });
     }
+
+    // ── Custom order: no stock deduction, calculate deposit ──
+    const parsedTotalPrice = totalPrice ? parseFloat(totalPrice) : null;
+    return prisma.$transaction((tx) =>
+        createWithNumber(tx, {
+            userId,
+            productName,
+            quantity,
+            isCustom: true,
+            deliveryAddressId: addressId,
+            customNotes,
+            totalPrice: parsedTotalPrice,
+            depositAmount: parsedTotalPrice ? parsedTotalPrice * 0.5 : null,
+            selectedFinish: selectedFinish || null,
+            selectedSize: selectedSize || null,
+            status: 'OrderSubmitted',
+        })
+    );
 }
 
 /**
@@ -168,7 +204,7 @@ async function updateOrderStatus(id, newStatus) {
     }
 
     // ── Handle cancellation: restore stock for ready-made orders ──
-    if (newStatus === 'Cancelled' && order.productId) {
+    if (newStatus === 'Cancelled' && order.productId && !order.isCustom) {
         return prisma.$transaction(async (tx) => {
             await tx.finishedProduct.update({
                 where: { id: order.productId },
@@ -234,7 +270,7 @@ async function deleteOrder(id) {
     }
 
     // If deleting a ready-made order that hasn't been cancelled yet, restore stock
-    if (order.status === 'OrderSubmitted' && order.productId) {
+    if (order.status === 'OrderSubmitted' && order.productId && !order.isCustom) {
         return prisma.$transaction(async (tx) => {
             await tx.finishedProduct.update({
                 where: { id: order.productId },

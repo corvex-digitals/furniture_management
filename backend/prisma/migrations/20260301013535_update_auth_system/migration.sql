@@ -6,11 +6,11 @@ ALTER TABLE "User" ALTER COLUMN "username" DROP NOT NULL;
 
 -- Make email required and unique
 ALTER TABLE "User" ALTER COLUMN "email" SET NOT NULL;
-ALTER TABLE "User" ADD CONSTRAINT "User_email_key" UNIQUE ("email");
+-- User_email_key was created by 20260227075127_add_user_name.
 
 -- Make phone required and unique
 ALTER TABLE "User" ALTER COLUMN "phone" SET NOT NULL;
-ALTER TABLE "User" ADD CONSTRAINT "User_phone_key" UNIQUE ("phone");
+-- User_phone_key was created by 20260221211701_init_v2.
 
 -- Add password reset fields
 ALTER TABLE "User" ADD COLUMN "resetToken" TEXT;

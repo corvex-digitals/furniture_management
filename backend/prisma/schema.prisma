@@ -12,18 +12,18 @@ datasource db {
 // User & Role
 // ────────────────────────────────────────────────
 model User {
-  id             Int      @id @default(autoincrement())
-  fullName       String
-  username       String?  @unique // Optional for backward compatibility
-  password       String // hashed
-  role           UserRole @default(Customer)
-  phone          String   @unique
-  profilePicture String?
-  email          String   @unique
-  resetToken     String?  // For password reset
+  id               Int       @id @default(autoincrement())
+  fullName         String
+  username         String?   @unique // Optional for backward compatibility
+  password         String // hashed
+  role             UserRole  @default(Customer)
+  phone            String    @unique
+  profilePicture   String?
+  email            String    @unique
+  resetToken       String? // For password reset
   resetTokenExpiry DateTime? // Token expiration
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   addresses   Address[]
   orders      Order[]
@@ -103,15 +103,17 @@ enum MaterialOrigin {
 // Photo (separate FKs for each parent entity)
 // ────────────────────────────────────────────────
 model Photo {
-  id                 Int      @id @default(autoincrement())
+  id                 Int       @id @default(autoincrement())
   url                String
   description        String?
   productionRecordId Int?
   finishedProductId  Int?
   newsPostId         Int?
-  uploadedAt         DateTime @default(now())
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  kind               PhotoKind @default(Product)
+  sortOrder          Int       @default(0)
+  uploadedAt         DateTime  @default(now())
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   productionRecord ProductionRecord? @relation(fields: [productionRecordId], references: [id], onDelete: Cascade)
   finishedProduct  FinishedProduct?  @relation(fields: [finishedProductId], references: [id], onDelete: Cascade)
@@ -152,6 +154,13 @@ model ProductionMaterialUsage {
   stockMaterial    StockMaterial    @relation(fields: [stockMaterialId], references: [id])
 }
 
+enum PhotoKind {
+  Product
+  InRoom
+  Material
+  Detail
+}
+
 enum ProductionStatus {
   UnderProcess
   Completed
@@ -173,9 +182,42 @@ model FinishedProduct {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  category Category @relation(fields: [categoryId], references: [id])
-  photos   Photo[]
-  orders   Order[]
+  // ── Storefront fields (customer-facing catalogue) ──
+  slug             String? @unique
+  shortDescription String?
+  material         String?
+  dimensions       String? // e.g. "W 180 × D 85 × H 80 cm"
+  finishes         Json? // [{ name: "Natural oak", hex: "#C5A37A" }]
+  sizeOptions      Json? // ["160 × 200 cm", "180 × 200 cm"]
+  materialsCare    String?
+  specs            Json? // [{ label: "Frame", value: "Solid timber" }]
+  isMadeToOrder    Boolean @default(false)
+  leadTimeWeeks    Int?
+  isPublished      Boolean @default(true)
+  sortOrder        Int     @default(0)
+  collectionId     Int?
+
+  category   Category    @relation(fields: [categoryId], references: [id])
+  collection Collection? @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+  photos     Photo[]
+  orders     Order[]
+  inquiries  Inquiry[]
+}
+
+// Storefront room collections (Living, Dining, Bedroom, Storage).
+// Kept separate from Category, which also classifies raw materials and production.
+model Collection {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  imageUrl    String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products FinishedProduct[]
 }
 
 // ────────────────────────────────────────────────
@@ -193,6 +235,9 @@ model Order {
   status            OrderStatus @default(OrderSubmitted)
   totalPrice        Decimal?    @db.Decimal(10, 2)
   depositAmount     Decimal?    @db.Decimal(10, 2)
+  selectedFinish    String?
+  selectedSize      String?
+  orderNumber       String?     @unique // human-friendly, e.g. AH-2026-00012
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
 
@@ -219,9 +264,9 @@ model Payment {
   amount         Decimal       @db.Decimal(10, 2)
   method         PaymentMethod
   status         PaymentStatus @default(Pending)
-  paymentType    String?       // "deposit" or "final"
+  paymentType    String? // "deposit" or "final"
   transactionRef String?
-  checkoutUrl    String?       // Chapa checkout URL
+  checkoutUrl    String? // Chapa checkout URL
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
@@ -307,19 +352,19 @@ model UserPreferences {
 // Audit Logs
 // ────────────────────────────────────────────────
 model AuditLog {
-  id          Int          @id @default(autoincrement())
+  id          Int         @id @default(autoincrement())
   userId      Int?
   userEmail   String?
   userRole    String?
   action      AuditAction
-  entity      String       // e.g., "User", "Order", "Product", "Stock"
+  entity      String // e.g., "User", "Order", "Product", "Stock"
   entityId    Int?
   description String
   ipAddress   String?
   userAgent   String?
-  metadata    Json?        // Additional context data
-  status      AuditStatus  @default(Success)
-  createdAt   DateTime     @default(now())
+  metadata    Json? // Additional context data
+  status      AuditStatus @default(Success)
+  createdAt   DateTime    @default(now())
 
   @@index([userId])
   @@index([action])
@@ -348,6 +393,9 @@ enum AuditAction {
   STOCK_ADDED
   STOCK_UPDATED
   STOCK_DELETED
+  INQUIRY_CREATED
+  INQUIRY_UPDATED
+  CONTENT_UPDATED
   PRODUCTION_STARTED
   PRODUCTION_COMPLETED
   EXPORT_DATA
@@ -362,4 +410,66 @@ enum AuditStatus {
   Success
   Failed
   Warning
+}
+
+// ────────────────────────────────────────────────
+// Storefront: inquiries, newsletter, testimonials, site content
+// ────────────────────────────────────────────────
+model Inquiry {
+  id        Int           @id @default(autoincrement())
+  type      InquiryType   @default(General)
+  name      String
+  phone     String
+  email     String?
+  message   String
+  /// Guided custom-request answers: { mode, changes[], pieceType, measurements, timing, budget }
+  details   Json?
+  productId Int?
+  userId    Int?
+  status    InquiryStatus @default(New)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  product FinishedProduct? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+}
+
+enum InquiryType {
+  Bespoke
+  CustomSize
+  General
+}
+
+enum InquiryStatus {
+  New
+  Contacted
+  Converted
+  Closed
+}
+
+model NewsletterSubscriber {
+  id             Int       @id @default(autoincrement())
+  email          String    @unique
+  createdAt      DateTime  @default(now())
+  unsubscribedAt DateTime?
+}
+
+model Testimonial {
+  id        Int      @id @default(autoincrement())
+  quote     String
+  author    String
+  location  String?
+  photoUrl  String?
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Key/value storefront content: contact details, socials, company stats, delivery note.
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
 }

@@ -137,23 +137,50 @@ const productionUpdateSchema = Joi.object({
 }).min(1);
 
 // ===================== FINISHED PRODUCTS =====================
+// Customer-facing catalogue fields (all optional, shared by create and update)
+const storefrontProductFields = {
+  slug: Joi.string().trim().max(80).pattern(/^[a-z0-9-]+$/).optional().allow('', null)
+    .messages({ 'string.pattern.base': 'Slug may only contain lowercase letters, numbers and dashes' }),
+  shortDescription: Joi.string().max(300).optional().allow('', null),
+  material: Joi.string().max(80).optional().allow('', null),
+  dimensions: Joi.string().max(120).optional().allow('', null),
+  materialsCare: Joi.string().max(3000).optional().allow('', null),
+  finishes: Joi.array().items(Joi.object({
+    name: Joi.string().trim().max(40).required(),
+    hex: Joi.string().pattern(/^#[0-9a-fA-F]{6}$/).required(),
+  })).max(12).optional().allow(null),
+  sizeOptions: Joi.array().items(Joi.string().trim().max(60)).max(12).optional().allow(null),
+  specs: Joi.array().items(Joi.object({
+    label: Joi.string().trim().max(40).required(),
+    value: Joi.string().trim().max(200).required(),
+  })).max(20).optional().allow(null),
+  isMadeToOrder: Joi.boolean().optional(),
+  leadTimeWeeks: Joi.number().integer().min(0).max(52).optional().allow(null, ''),
+  isPublished: Joi.boolean().optional(),
+  sortOrder: Joi.number().integer().optional(),
+  collectionId: Joi.number().integer().positive().optional().allow(null, ''),
+};
+
 const finishedProductSchema = Joi.object({
   name: Joi.string().required(),
   categoryId: Joi.number().integer().required(),
   color: Joi.string().required(),
   stockQuantity: Joi.number().integer().min(0).required(),
-  price: Joi.number().positive().optional(),
-  description: Joi.string().optional(),
+  price: Joi.number().positive().optional().allow(null),
+  description: Joi.string().optional().allow(''),
   featured: Joi.boolean().optional(),
   photos: Joi.array().items(
     Joi.alternatives().try(
       Joi.string(),
       Joi.object({
         url: Joi.string().required(),
-        description: Joi.string().optional()
+        description: Joi.string().optional().allow('', null),
+        kind: Joi.string().valid('Product', 'InRoom', 'Material', 'Detail').optional(),
+        sortOrder: Joi.number().integer().optional(),
       })
     )
   ).optional(),
+  ...storefrontProductFields,
 });
 
 // Update schema: all fields optional but require at least one
@@ -162,18 +189,21 @@ const finishedProductUpdateSchema = Joi.object({
   categoryId: Joi.number().integer().optional(),
   color: Joi.string().optional(),
   stockQuantity: Joi.number().integer().min(0).optional(),
-  price: Joi.number().positive().optional(),
-  description: Joi.string().optional(),
+  price: Joi.number().positive().optional().allow(null),
+  description: Joi.string().optional().allow(''),
   featured: Joi.boolean().optional(),
   photos: Joi.array().items(
     Joi.alternatives().try(
       Joi.string(),
       Joi.object({
         url: Joi.string().required(),
-        description: Joi.string().optional()
+        description: Joi.string().optional().allow('', null),
+        kind: Joi.string().valid('Product', 'InRoom', 'Material', 'Detail').optional(),
+        sortOrder: Joi.number().integer().optional(),
       })
     )
   ).optional(),
+  ...storefrontProductFields,
 }).min(1);
 
 // ===================== ORDERS =====================
@@ -184,6 +214,8 @@ const orderSchema = Joi.object({
   deliveryAddressId: Joi.number().integer().optional(),
   customNotes: Joi.string().optional().allow(''),
   totalPrice: Joi.number().positive().optional(),
+  selectedFinish: Joi.string().trim().max(40).optional().allow('', null),
+  selectedSize: Joi.string().trim().max(60).optional().allow('', null),
   status: Joi.string().valid('OrderSubmitted', 'PaymentConfirmed', 'UnderProcess', 'Completed', 'Cancelled').optional(),
 });
 

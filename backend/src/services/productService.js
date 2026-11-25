@@ -1,9 +1,55 @@
 const prisma = require('../config/db');
+const { uniqueProductSlug } = require('../utils/slugify');
+
+const PRODUCT_INCLUDE = {
+    category: true,
+    collection: true,
+    photos: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] },
+};
+
+const PHOTO_KINDS = ['Product', 'InRoom', 'Material', 'Detail'];
+
+/** Accept plain URL strings or { url, description, kind, sortOrder } objects. */
+function normalizePhotos(photos = []) {
+    return photos
+        .map((p, index) => (typeof p === 'string' ? { url: p } : p))
+        .filter((p) => p && p.url)
+        .map((p, index) => ({
+            url: p.url,
+            description: p.description || null,
+            // undefined = not specified (plain URL string): keep an existing photo's role
+            kind: PHOTO_KINDS.includes(p.kind) ? p.kind : undefined,
+            sortOrder: Number.isInteger(p.sortOrder) ? p.sortOrder : index,
+        }));
+}
+
+/** Map storefront fields from the request body to Prisma data (only keys that were sent). */
+function storefrontFields(body) {
+    const data = {};
+    const text = ['shortDescription', 'material', 'dimensions', 'materialsCare'];
+    text.forEach((k) => {
+        if (body[k] !== undefined) data[k] = body[k] === '' ? null : body[k];
+    });
+    ['finishes', 'sizeOptions', 'specs'].forEach((k) => {
+        if (body[k] !== undefined) data[k] = Array.isArray(body[k]) && body[k].length ? body[k] : null;
+    });
+    if (body.isMadeToOrder !== undefined) data.isMadeToOrder = Boolean(body.isMadeToOrder);
+    if (body.isPublished !== undefined) data.isPublished = Boolean(body.isPublished);
+    if (body.leadTimeWeeks !== undefined) {
+        data.leadTimeWeeks = body.leadTimeWeeks === null || body.leadTimeWeeks === '' ? null : parseInt(body.leadTimeWeeks, 10);
+    }
+    if (body.sortOrder !== undefined) data.sortOrder = parseInt(body.sortOrder, 10) || 0;
+    if (body.collectionId !== undefined) {
+        data.collectionId = body.collectionId === null || body.collectionId === '' ? null : parseInt(body.collectionId, 10);
+    }
+    return data;
+}
 
 async function getAllProducts(query = {}) {
     const where = {};
 
     if (query.categoryId) where.categoryId = parseInt(query.categoryId);
+    if (query.collectionId) where.collectionId = parseInt(query.collectionId);
     if (query.featured !== undefined) where.featured = query.featured === 'true' || query.featured === true;
     if (query.color) where.color = { contains: query.color, mode: 'insensitive' };
 
@@ -24,7 +70,7 @@ async function getAllProducts(query = {}) {
 
     return prisma.finishedProduct.findMany({
         where,
-        include: { category: true, photos: true },
+        include: PRODUCT_INCLUDE,
         orderBy: { id: 'asc' },
     });
 }
@@ -35,7 +81,7 @@ async function getAllProducts(query = {}) {
 async function getProductById(id) {
     const product = await prisma.finishedProduct.findUnique({
         where: { id },
-        include: { category: true, photos: true },
+        include: PRODUCT_INCLUDE,
     });
     if (!product) {
         const err = new Error('Product not found');
@@ -58,10 +104,8 @@ async function createProduct(data) {
         price,
         description = null,
         featured = false,
+        slug,
     } = data;
-
-    // Normalize photos: accept both plain strings and { url: "..." } objects
-    const normalizedPhotos = photos.map(p => typeof p === 'string' ? p : p.url).filter(Boolean);
 
     return prisma.finishedProduct.create({
         data: {
@@ -72,21 +116,22 @@ async function createProduct(data) {
             price: price ? parseFloat(price) : null,
             description,
             featured,
-            photos: {
-                create: normalizedPhotos.map((url) => ({ url })),
-            },
+            slug: await uniqueProductSlug(prisma, slug || name),
+            ...storefrontFields(data),
+            photos: { create: normalizePhotos(photos).map((p) => ({ ...p, kind: p.kind || 'Product' })) },
         },
-        include: { category: true, photos: true },
+        include: PRODUCT_INCLUDE,
     });
 }
 
 /**
  * Update an existing finished product.
+ * Photos are reconciled by URL so unchanged photos keep their ids.
  */
 async function updateProduct(id, updateData) {
-    const existing = await prisma.finishedProduct.findUnique({ 
+    const existing = await prisma.finishedProduct.findUnique({
         where: { id },
-        include: { photos: true }
+        include: { photos: true },
     });
     if (!existing) {
         const err = new Error('Product not found');
@@ -94,41 +139,52 @@ async function updateProduct(id, updateData) {
         throw err;
     }
 
-    const { photos, ...fields } = updateData;
+    const { photos, slug, ...body } = updateData;
 
-    // Parse numeric fields if provided
-    if (fields.categoryId) fields.categoryId = parseInt(fields.categoryId);
-    if (fields.stockQuantity !== undefined) fields.stockQuantity = parseInt(fields.stockQuantity);
-    if (fields.price !== undefined) fields.price = parseFloat(fields.price);
+    const fields = {};
+    ['name', 'color', 'description', 'featured'].forEach((k) => {
+        if (body[k] !== undefined) fields[k] = body[k];
+    });
+    if (body.categoryId) fields.categoryId = parseInt(body.categoryId);
+    if (body.stockQuantity !== undefined) fields.stockQuantity = parseInt(body.stockQuantity);
+    if (body.price !== undefined) fields.price = body.price === null ? null : parseFloat(body.price);
+    Object.assign(fields, storefrontFields(body));
 
-    // Handle photo updates if provided
-    if (photos !== undefined) {
-        // Normalize photos: accept both plain strings and { url: "..." } objects
-        const normalizedPhotos = Array.isArray(photos)
-            ? photos.map(p => typeof p === 'string' ? p : p.url).filter(Boolean)
-            : [];
+    // Slugs stay stable when a product is renamed; they change only when explicitly edited.
+    if (slug) fields.slug = await uniqueProductSlug(prisma, slug, id);
+    else if (!existing.slug) fields.slug = await uniqueProductSlug(prisma, fields.name || existing.name, id);
 
-        // Delete all existing photos for this product
-        await prisma.photo.deleteMany({
-            where: { finishedProductId: id }
-        });
+    return prisma.$transaction(async (tx) => {
+        if (photos !== undefined) {
+            const wanted = normalizePhotos(Array.isArray(photos) ? photos : []);
+            const wantedUrls = new Set(wanted.map((p) => p.url));
+            const byUrl = new Map(existing.photos.map((p) => [p.url, p]));
 
-        // Create new photos if provided
-        if (normalizedPhotos.length > 0) {
-            await prisma.photo.createMany({
-                data: normalizedPhotos.map(url => ({
-                    url,
-                    finishedProductId: id
-                }))
-            });
+            const removed = existing.photos.filter((p) => !wantedUrls.has(p.url)).map((p) => p.id);
+            if (removed.length) await tx.photo.deleteMany({ where: { id: { in: removed } } });
+
+            for (const photo of wanted) {
+                const current = byUrl.get(photo.url);
+                if (current) {
+                    await tx.photo.update({
+                        where: { id: current.id },
+                        data: {
+                            kind: photo.kind || current.kind,
+                            sortOrder: photo.sortOrder,
+                            description: photo.description ?? current.description,
+                        },
+                    });
+                } else {
+                    await tx.photo.create({ data: { ...photo, kind: photo.kind || 'Product', finishedProductId: id } });
+                }
+            }
         }
-    }
 
-    // Update the product fields
-    return prisma.finishedProduct.update({
-        where: { id },
-        data: fields,
-        include: { category: true, photos: true },
+        return tx.finishedProduct.update({
+            where: { id },
+            data: fields,
+            include: PRODUCT_INCLUDE,
+        });
     });
 }
 

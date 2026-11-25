@@ -1,0 +1,290 @@
+[
+  {
+    "slug": "showroom-dining-set",
+    "name": "Dining table and upholstered chair set",
+    "collection": "dining",
+    "category": "Table",
+    "color": "Light wood and ivory",
+    "shortDescription": "A dining arrangement with a rectangular table and upholstered chairs, photographed in our showroom.",
+    "photos": [
+      [
+        "din4.jpg",
+        "Full dining arrangement, angled view"
+      ],
+      [
+        "dinning!.jpg",
+        "Dining arrangement, end view"
+      ],
+      [
+        "din2.jpg",
+        "Dining arrangement, opposite angle"
+      ],
+      [
+        "din3.jpg",
+        "Upholstered dining chairs and table detail"
+      ]
+    ]
+  },
+  {
+    "slug": "showroom-blue-sofa-set",
+    "name": "Blue sofa and patterned armchair set",
+    "collection": "living",
+    "category": "Other",
+    "color": "Blue and ivory",
+    "shortDescription": "Blue sofas paired with patterned armchairs, shown together in our showroom.",
+    "photos": [
+      [
+        "photo_2026-11-14_14-22-39.jpg",
+        "Blue sofa and armchair arrangement, full view"
+      ],
+      [
+        "photo_2026-11-14_14-22-44.jpg",
+        "Blue sofa, front view"
+      ],
+      [
+        "photo_2026-11-14_14-22-47.jpg",
+        "Matching patterned armchairs, close view"
+      ]
+    ]
+  },
+  {
+    "slug": "showroom-ivory-sofa-set",
+    "name": "Ivory sofa and lounge chair set",
+    "collection": "living",
+    "category": "Other",
+    "color": "Ivory",
+    "shortDescription": "An ivory seating arrangement with rounded arms and wood-tone accents, photographed from several angles.",
+    "photos": [
+      [
+        "photo_2026-11-23_11-59-26.jpg",
+        "Ivory seating arrangement, full front view"
+      ],
+      [
+        "photo_2026-11-14_14-26-24.jpg",
+        "Ivory sofa and coffee table, front view"
+      ],
+      [
+        "photo_2026-11-14_14-26-28.jpg",
+        "Ivory sofa, angled close view"
+      ],
+      [
+        "photo_2026-11-14_14-26-30.jpg",
+        "Ivory seating arrangement, side view"
+      ]
+    ]
+  },
+  {
+    "slug": "showroom-blush-sofa-set",
+    "name": "Blush curved sofa set",
+    "collection": "living",
+    "category": "Other",
+    "color": "Soft blush",
+    "shortDescription": "A softly curved seating arrangement in a blush tone, shown in our showroom with alternate views.",
+    "photos": [
+      [
+        "photo_2026-11-14_14-37-53.jpg",
+        "Blush seating arrangement, full angled view"
+      ],
+      [
+        "photo_2026-11-14_14-37-44.jpg",
+        "Blush seating arrangement, wide view"
+      ],
+      [
+        "photo_2026-11-14_14-37-47.jpg",
+        "Curved chair backs and matching sofa"
+      ],
+      [
+        "photo_2026-11-14_14-37-50.jpg",
+        "Blush sofa, front view"
+      ],
+      [
+        "photo_2026-11-14_14-37-56.jpg",
+        "Blush sofa and coffee table, alternate front view"
+      ]
+    ]
+  },
+  {
+    "slug": "installed-panel-doors",
+    "name": "Geometric panel interior doors",
+    "collection": "doors",
+    "category": "Door",
+    "color": "Warm brown",
+    "shortDescription": "A coordinated interior door design shown across several installed openings.",
+    "photos": [
+      [
+        "photo_2026-10-01_12-43-18.jpg",
+        "Panel door, installed front view"
+      ],
+      [
+        "photo_2026-10-01_12-43-19.jpg",
+        "Matching door, open installation view"
+      ],
+      [
+        "photo_2026-10-01_12-43-20.jpg",
+        "Coordinated doors across the hallway"
+      ],
+      [
+        "photo_2026-10-01_12-43-22.jpg",
+        "Door and frame, angled installation view"
+      ],
+      [
+        "photo_2026-10-01_12-43-23.jpg",
+        "Matching panel doors in adjacent openings"
+      ],
+      [
+        "photo_2026-10-01_12-43-25.jpg",
+        "Panel door and frame, close installation view"
+      ]
+    ]
+  },
+  {
+    "slug": "showroom-grey-sofa-set",
+    "name": "Grey sofa and rounded chair set",
+    "collection": "living",
+    "category": "Other",
+    "color": "Light grey",
+    "shortDescription": "A light grey sofa arrangement with rounded accent chairs, photographed from several angles.",
+    "photos": [
+      [
+        "photo_2026-10-08_20-17-46.jpg",
+        "Grey seating arrangement, full view"
+      ],
+      [
+        "photo_2026-10-08_20-17-57.jpg",
+        "Grey sofa, front view"
+      ],
+      [
+        "photo_2026-10-08_20-18-02.jpg",
+        "Grey sofa, angled view"
+      ],
+      [
+        "photo_2026-10-08_20-18-11.jpg",
+        "Matching grey sofa, closer front view"
+      ],
+      [
+        "photo_2026-10-08_20-21-37.jpg",
+        "Grey seating arrangement, side view"
+      ]
+    ]
+  },
+  {
+    "slug": "installed-white-kitchen",
+    "name": "White fitted kitchen cabinetry",
+    "collection": "storage",
+    "category": "Cabinet",
+    "color": "White",
+    "shortDescription": "An installed white kitchen with glass-front display cabinets and coordinated fitted storage.",
+    "photos": [
+      [
+        "photo_2026-10-09_16-53-05.jpg",
+        "Fitted kitchen, full installation view"
+      ],
+      [
+        "photo_2026-10-09_16-53-06.jpg",
+        "Glass-front corner cabinets"
+      ],
+      [
+        "photo_2026-10-09_16-53-08.jpg",
+        "Cabinet doors and open shelving detail"
+      ]
+    ]
+  },
+  {
+    "slug": "showroom-rounded-upholstered-bed",
+    "name": "Rounded upholstered bed",
+    "collection": "bedroom",
+    "category": "Bed",
+    "color": "Light neutral",
+    "shortDescription": "A light neutral upholstered bed with a rounded headboard and matching footboard.",
+    "photos": [
+      [
+        "photo_2026-11-23_12-15-20.jpg",
+        "Upholstered bed, full front view"
+      ],
+      [
+        "photo_2026-10-14_18-56-45.jpg",
+        "Upholstered bed, elevated full view"
+      ],
+      [
+        "photo_2026-10-09_17-07-15.jpg",
+        "Rounded upholstered footboard detail"
+      ],
+      [
+        "photo_2026-10-09_17-07-17.jpg",
+        "Rounded upholstered headboard detail"
+      ]
+    ]
+  },
+  {
+    "slug": "installed-walk-in-wardrobe",
+    "name": "Illuminated walk-in wardrobe",
+    "collection": "storage",
+    "category": "Cabinet",
+    "color": "Grey and warm wood tones",
+    "shortDescription": "An installed corner wardrobe with illuminated hanging compartments, drawers and open shelving.",
+    "photos": [
+      [
+        "photo_2026-10-11_16-50-33.jpg",
+        "Walk-in wardrobe, full corner view"
+      ],
+      [
+        "photo_2026-10-11_16-50-35.jpg",
+        "Walk-in wardrobe, opposite angle"
+      ],
+      [
+        "photo_2026-10-11_16-48-30.jpg",
+        "Illuminated hanging compartment and pull-out storage"
+      ]
+    ]
+  },
+  {
+    "slug": "installed-sliding-wardrobe-drawers",
+    "name": "Sliding wardrobe with lower drawers",
+    "collection": "storage",
+    "category": "Cabinet",
+    "color": "Grey and white",
+    "shortDescription": "An installed grey-and-white sliding wardrobe with enclosed lower drawer storage.",
+    "photos": [
+      [
+        "photo_2026-10-11_16-55-04.jpg",
+        "Sliding wardrobe with lower drawers, installed view"
+      ]
+    ]
+  },
+  {
+    "slug": "installed-sliding-wardrobe-open-shelves",
+    "name": "Sliding wardrobe with open lower shelves",
+    "collection": "storage",
+    "category": "Cabinet",
+    "color": "Grey and white",
+    "shortDescription": "An installed grey-and-white sliding wardrobe with open lower shelving.",
+    "photos": [
+      [
+        "photo_2026-10-11_17-11-19.jpg",
+        "Sliding wardrobe and open lower shelves, angled view"
+      ],
+      [
+        "photo_2026-10-11_17-15-06.jpg",
+        "Sliding wardrobe and open lower shelves, alternate view"
+      ]
+    ]
+  },
+  {
+    "slug": "showroom-wood-frame-dining-set",
+    "name": "Wood-frame upholstered dining set",
+    "collection": "dining",
+    "category": "Table",
+    "color": "Light wood and pale upholstery",
+    "shortDescription": "A rectangular dining table paired with upholstered chairs on angled wood-tone frames.",
+    "photos": [
+      [
+        "photo_2026-10-19_01-56-25.jpg",
+        "Wood-frame dining arrangement, full front view"
+      ],
+      [
+        "photo_2026-10-19_01-56-27.jpg",
+        "Wood-frame dining chairs and table, side view"
+      ]
+    ]
+  }
+]
