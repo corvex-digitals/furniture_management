@@ -13,6 +13,28 @@ build/
 out/
 *.tsbuildinfo
 
+# Local wireframes, visual previews, and design notes (not application source)
+/output/
+/wireframe/
+/wireframes/
+/docs/REDESIGN_PLAN.md
+/frontend/src/assets/placeholder/README.md
+# Unused image from the initial wireframe; other images are still imported.
+/frontend/src/assets/placeholder/cabinet.webp
+*DESCRIPTION*.md
+*description*.md
+
+# Local AI agent configuration and instructions
+.agents/
+.codex/
+.claude/
+.cursor/
+.aider*
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.github/copilot-instructions.md
+
 # Environment variables
 .env
 .env.local
@@ -41,6 +63,7 @@ logs/
 *.log
 
 # Runtime data
+backend/.local-backups/
 pids/
 *.pid
 *.seed

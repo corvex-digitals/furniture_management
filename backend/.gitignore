@@ -12,8 +12,13 @@ yarn-error.log*
 prisma/*.db
 prisma/*.db-journal
 
-# Uploaded files
-uploads/
+# Runtime uploads stay local; version only the curated public product photos.
+/uploads/*
+!/uploads/products/
+/uploads/products/*
+!/uploads/products/real/
+/uploads/products/real/*
+!/uploads/products/real/*.jpg
 
 # Logs
 logs/
