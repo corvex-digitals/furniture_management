@@ -1,43 +1,10 @@
 const router = require('express').Router();
 const authMiddleware = require('../middleware/authMiddleware');
 const profileController = require('../controllers/profileController');
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
+const { createImageUpload } = require('../config/cloudinary');
 
-// Configure multer for profile pictures
-const profileUploadDir = path.join(__dirname, '..', '..', 'uploads', 'profiles');
-if (!fs.existsSync(profileUploadDir)) {
-    fs.mkdirSync(profileUploadDir, { recursive: true });
-}
-
-const profileStorage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, profileUploadDir);
-    },
-    filename: (req, file, cb) => {
-        const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-        const ext = path.extname(file.originalname);
-        cb(null, `profile-${uniqueSuffix}${ext}`);
-    },
-});
-
-const profileFileFilter = (req, file, cb) => {
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-    if (allowedTypes.includes(file.mimetype)) {
-        cb(null, true);
-    } else {
-        cb(new Error('Only image files (jpeg, png, webp, gif) are allowed'), false);
-    }
-};
-
-const uploadProfile = multer({
-    storage: profileStorage,
-    fileFilter: profileFileFilter,
-    limits: {
-        fileSize: 5 * 1024 * 1024, // 5 MB
-    },
-});
+// Profile pictures → Cloudinary (req.file.path is the image URL).
+const uploadProfile = createImageUpload({ folder: 'profiles', prefix: 'profile', maxFiles: 1 });
 
 // All profile routes require authentication
 router.use(authMiddleware);

@@ -134,7 +134,7 @@ exports.uploadProfilePicture = async (req, res, next) => {
       return next(new ErrorResponse('Please upload an image', 400));
     }
 
-    const profilePictureUrl = `/uploads/profiles/${req.file.filename}`;
+    const profilePictureUrl = req.file.path; // Cloudinary URL
 
     const updatedUser = await prisma.user.update({
       where: { id: req.user.id },

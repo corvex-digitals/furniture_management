@@ -44,7 +44,7 @@ const getNewsById = async (req, res, next) => {
 
 const createNews = async (req, res, next) => {
     try {
-        const photos = req.files ? req.files.map(f => `/uploads/news/${f.filename}`) : [];
+        const photos = req.files ? req.files.map((f) => f.path) : []; // Cloudinary URLs
         const data = { ...req.body, photos };
         const post = await newsService.createNews(data, req.user);
         return res.status(201).json({ data: post, message: 'News post created successfully' });
@@ -56,7 +56,7 @@ const createNews = async (req, res, next) => {
 const updateNews = async (req, res, next) => {
     try {
         const id = req.params.id;
-        const photos = req.files ? req.files.map(f => `/uploads/news/${f.filename}`) : [];
+        const photos = req.files ? req.files.map((f) => f.path) : []; // Cloudinary URLs
         const updateData = { ...req.body };
         if (photos.length > 0) {
             updateData.photos = photos;
