@@ -11,7 +11,8 @@ import { ROLES } from '../utils/roleUtils';
 // Lazy load all pages
 const Home = lazy(() => import('../pages/public/Home'));
 const About = lazy(() => import('../pages/public/About'));
-const Products = lazy(() => import('../pages/public/Products'));
+const Shop = lazy(() => import('../pages/public/Shop'));
+const NotFound = lazy(() => import('../pages/public/NotFound'));
 const ProductDetail = lazy(() => import('../pages/public/ProductDetail'));
 const NewsList = lazy(() => import('../pages/public/news/NewsListPage'));
 const NewsDetail = lazy(() => import('../pages/public/news/NewsDetailPage'));
@@ -49,62 +50,61 @@ const Settings = lazy(() => import('../pages/superAdmin/settings'));
 const AuditLogs = lazy(() => import('../pages/superAdmin/auditLogs/AuditLogsPage'));
 const Todo = lazy(() => import('../pages/admin/todo/TodoPage'));
 const NewsAdmin = lazy(() => import('../pages/admin/news/NewsAdminPage'));
+const StorefrontAdmin = lazy(() => import('../pages/admin/storefront/StorefrontAdminPage'));
 
-const PageLoader = () => (
-  <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
-    <Loader size="large" text="Loading..." />
-  </div>
-);
+const PageLoader = () => {
+  // Admin keeps its own loader; customer pages use a calm ivory placeholder.
+  if (window.location.pathname.startsWith('/admin')) {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
+        <Loader size="large" text="Loading..." />
+      </div>
+    );
+  }
+  return <div className="min-h-screen bg-ivory" aria-busy="true" />;
+};
 
 const AppRoutes = () => {
   return (
     <Suspense fallback={<PageLoader />}>
       <Routes>
-        {/* Public Routes */}
+        {/* Customer-facing routes — all share the AddHomes storefront layout */}
         <Route path="/" element={<PublicLayout />}>
           <Route index element={<Home />} />
           <Route path="about" element={<About />} />
-          <Route path="products" element={<Products />} />
+          <Route path="shop" element={<Shop />} />
+          <Route path="shop/:collection" element={<Shop />} />
+          <Route path="products" element={<Navigate to="/shop" replace />} />
           <Route path="products/:id" element={<ProductDetail />} />
           <Route path="news" element={<NewsList />} />
           <Route path="news/:id" element={<NewsDetail />} />
           <Route path="order/:productId" element={<OrderPlacement />} />
           <Route path="order-tracking" element={<OrderTracking />} />
-          
+
           <Route path="payment/initialize" element={<PaymentInitialization />} />
           <Route path="payment/success" element={<PaymentSuccess />} />
           <Route path="payment/failed" element={<PaymentFailed />} />
           <Route path="payment/pending" element={<PaymentPending />} />
+
+          {/* Auth - hidden from logged-in users */}
+          <Route path="login" element={<PublicOnlyRoute><Login /></PublicOnlyRoute>} />
+          <Route path="register" element={<PublicOnlyRoute><Register /></PublicOnlyRoute>} />
+          <Route path="forgot-password" element={<PublicOnlyRoute><ForgotPassword /></PublicOnlyRoute>} />
+          <Route path="reset-password" element={<PublicOnlyRoute><ResetPassword /></PublicOnlyRoute>} />
+
+          {/* Profile - any signed-in user */}
+          <Route
+            path="profile"
+            element={
+              <ProtectedRoute allowedRoles={[ROLES.CUSTOMER, ROLES.ADMIN, ROLES.SUPER_ADMIN]}>
+                <Profile />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route path="404" element={<NotFound />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
-
-        {/* Auth Routes - Protected from logged-in users */}
-        <Route path="/login" element={
-          <PublicOnlyRoute>
-            <Login />
-          </PublicOnlyRoute>
-        } />
-        <Route path="/register" element={
-          <PublicOnlyRoute>
-            <Register />
-          </PublicOnlyRoute>
-        } />
-        <Route path="/forgot-password" element={
-          <PublicOnlyRoute>
-            <ForgotPassword />
-          </PublicOnlyRoute>
-        } />
-        <Route path="/reset-password" element={
-          <PublicOnlyRoute>
-            <ResetPassword />
-          </PublicOnlyRoute>
-        } />
-
-        {/* Profile Route - Protected, accessible by all authenticated users */}
-        <Route path="/profile" element={
-          <ProtectedRoute allowedRoles={[ROLES.CUSTOMER, ROLES.ADMIN, ROLES.SUPER_ADMIN]}>
-            <Profile />
-          </ProtectedRoute>
-        } />
 
         {/* Protected Admin Routes - Accessible by both Admin and Super Admin */}
         <Route
@@ -126,6 +126,7 @@ const AppRoutes = () => {
           <Route path="reports" element={<Reports />} />
           <Route path="todo" element={<Todo />} />
           <Route path="news" element={<NewsAdmin />} />
+          <Route path="storefront" element={<StorefrontAdmin />} />
           
           {/* Super Admin Exclusive Routes */}
           <Route 
@@ -154,23 +155,6 @@ const AppRoutes = () => {
           />
         </Route>
 
-        {/* Error Pages */}
-        <Route path="/404" element={
-          <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center p-4">
-            <div className="text-center">
-              <h1 className="text-6xl font-bold text-slate-900 dark:text-slate-100 mb-4">404</h1>
-              <p className="text-xl text-slate-600 dark:text-slate-400 mb-8">Page not found</p>
-              <button 
-                onClick={() => window.history.back()}
-                className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white px-6 py-3 rounded-lg font-medium transition-all duration-200 shadow-lg shadow-amber-500/25"
-              >
-                Go Back
-              </button>
-            </div>
-          </div>
-        } />
-
-        <Route path="*" element={<Navigate to="/404" replace />} />
       </Routes>
     </Suspense>
   );

@@ -1,350 +1,308 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
-import { stockApi } from '../../services/stockApi';
-import ProductImageGallery from '../../components/public/ProductImageGallery';
-import ProductSpecs from '../../components/public/ProductSpecs';
-import Button from '../../components/common/Button';
-import Loader from '../../components/common/Loader';
-import ErrorState from '../../components/common/ErrorState';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Clock, MessagesSquare, Ruler, Truck } from 'lucide-react';
+import { Button, Container, Eyebrow, Notice, SectionHeading, Spinner, TextLink } from '../../components/storefront/ui';
+import ProductCard from '../../components/storefront/ProductCard';
+import Dialog from '../../components/storefront/Dialog';
+import CustomRequestForm from '../../components/storefront/CustomRequestForm';
+import ProductGallery from '../../components/storefront/ProductGallery';
+import { useFetch, useSiteSettings } from '../../hooks/useStorefront';
+import usePageTitle from '../../hooks/usePageTitle';
+import storefrontApi from '../../services/storefrontApi';
+import { formatPrice, leadTimeLabel } from '../../utils/format';
 
-const ProductDetail = () => {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const [product, setProduct] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+/** Accessible tabs (arrow keys, Home/End) for the product information panel. */
+const InfoTabs = ({ tabs }) => {
+  const [selected, setSelected] = useState(tabs[0].id);
+  const refs = useRef({});
+  const current = tabs.find((t) => t.id === selected) || tabs[0];
 
-  useEffect(() => {
-    fetchProduct();
-  }, [id]);
-
-  const fetchProduct = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await stockApi.getProductById(id);
-      setProduct(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+  const onKeyDown = (e) => {
+    const i = tabs.findIndex((t) => t.id === selected);
+    let next;
+    if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = tabs.length - 1;
+    else return;
+    e.preventDefault();
+    setSelected(tabs[next].id);
+    refs.current[tabs[next].id]?.focus();
   };
-
-  const handleOrderNow = () => {
-    navigate(`/order/${id}`);
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
-        <Loader size="large" text="Loading product details..." />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center p-4">
-        <ErrorState message={error} onRetry={fetchProduct} />
-      </div>
-    );
-  }
-
-  if (!product) {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center p-4">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-4">
-            Product not found
-          </h2>
-          <Link to="/products">
-            <Button variant="primary">Browse Products</Button>
-          </Link>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-cyan-50/20 to-sky-50/10 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800">
-      {/* Background Effects */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-20 left-10 w-96 h-96 bg-cyan-400/10 rounded-full blur-3xl animate-float" />
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-sky-400/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '2s' }} />
-      </div>
+    <section aria-label="Product information" className="bg-surface">
+      <Container className="pb-7">
+        <div role="tablist" aria-label="Product information" onKeyDown={onKeyDown} className="grid grid-cols-2 border-b border-line sm:flex sm:gap-x-9">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              ref={(el) => { refs.current[t.id] = el; }}
+              role="tab"
+              id={`tab-${t.id}`}
+              aria-selected={t.id === selected}
+              aria-controls="tab-panel"
+              tabIndex={t.id === selected ? 0 : -1}
+              onClick={() => setSelected(t.id)}
+              className={`relative py-4 text-left text-[15px] sm:py-5 sm:text-base ${
+                t.id === selected ? 'font-semibold text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-walnut' : 'text-muted hover:text-ink'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${current.id}`} tabIndex={0} className="grid items-start gap-6 py-7 min-[650px]:grid-cols-2 min-[650px]:gap-16">
+          <div className="max-w-[440px] space-y-5 leading-[1.75] text-muted">
+            {current.paragraphs.filter(Boolean).map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>)}
+          </div>
+          {current.facts.length > 0 && (
+            <dl className="min-w-0">
+              {current.facts.map(([label, value]) => (
+                <div key={label} className="border-b border-line py-2.5 first:pt-0">
+                  <dt className="mb-0.5 text-sm text-walnut">{label}</dt>
+                  <dd className="text-ink">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+      </Container>
+    </section>
+  );
+};
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {/* Breadcrumb */}
-        <nav className="mb-8 flex items-center gap-2 text-sm">
-          <Link to="/" className="text-slate-600 dark:text-slate-400 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors font-medium">
-            Home
-          </Link>
-          <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-          </svg>
-          <Link to="/products" className="text-slate-600 dark:text-slate-400 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors font-medium">
-            Products
-          </Link>
-          <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-          </svg>
-          <span className="text-slate-900 dark:text-slate-100 font-semibold">{product.name}</span>
+const buildTabs = (product, deliveryNote) => {
+  const finishes = product.finishes.map((f) => f.name).join(', ');
+  const tabs = [
+    {
+      id: 'description',
+      label: 'Description',
+      paragraphs: [product.description || product.shortDescription || 'Details for this piece are coming soon. Ask our team anything about it.'],
+      facts: [
+        product.collection && ['Collection', product.collection.name],
+        product.material && ['Material', product.material],
+        finishes && ['Finishes', finishes],
+        ...product.specs.slice(0, 4).map((s) => [s.label, s.value]),
+      ].filter(Boolean),
+    },
+  ];
+  if (product.dimensions || product.sizeOptions.length) {
+    tabs.push({
+      id: 'dimensions',
+      label: 'Dimensions',
+      paragraphs: [
+        'Plan the right fit for your room. Check doorways, stairs and the space around your furniture before ordering.',
+        'Need something different? We can make most pieces to your measurements.',
+      ],
+      facts: [
+        product.dimensions && ['Overall dimensions', product.dimensions],
+        product.sizeOptions.length && ['Available sizes', product.sizeOptions.join(' · ')],
+        ['Custom sizing', 'Ask our team about made-to-measure options'],
+      ].filter(Boolean),
+    });
+  }
+  if (product.materialsCare || product.specs.length || product.material) {
+    tabs.push({
+      id: 'materials',
+      label: 'Materials & care',
+      paragraphs: [product.materialsCare || 'Dust with a soft, dry cloth and wipe spills promptly. Care instructions for your piece are supplied with your order.'],
+      facts: [product.material && ['Material', product.material], ...product.specs.map((s) => [s.label, s.value])].filter(Boolean),
+    });
+  }
+  tabs.push({
+    id: 'shipping',
+    label: 'Shipping',
+    paragraphs: [deliveryNote, product.isMadeToOrder ? 'Made-to-order pieces are built after your 50% deposit; the balance is due when your piece is finished.' : null],
+    facts: [
+      ['Availability', leadTimeLabel(product)],
+      ['Delivery area', 'Confirmed for your address'],
+      ['Installation', 'Arranged with our team for fitted pieces'],
+    ],
+  });
+  return tabs;
+};
+
+const ProductDetail = () => {
+  const { id: slug } = useParams();
+  const navigate = useNavigate();
+  const { data: product, loading, error, reload } = useFetch(`product:${slug}`, (o) => storefrontApi.getProduct(slug, o));
+  const { data: related } = useFetch(product ? `related:${slug}` : null, (o) => storefrontApi.getRelated(slug, o));
+  const { data: settings } = useSiteSettings();
+  // The customer's picks, remembered per product; default to the first option.
+  const [choice, setChoice] = useState({});
+  const [inquiryOpen, setInquiryOpen] = useState(false);
+
+  usePageTitle(product?.name, product?.shortDescription || undefined);
+
+  // Old numeric links (/products/12) move to the slug URL
+  useEffect(() => {
+    if (product && product.slug !== slug) navigate(`/products/${product.slug}`, { replace: true });
+  }, [product, slug, navigate]);
+
+  if (loading && !product) return <Spinner label="Loading this piece…" className="py-32" />;
+
+  if (error || !product) {
+    const notFound = error?.status === 404;
+    return (
+      <Container className="py-20">
+        <Notice
+          tone={notFound ? 'info' : 'error'}
+          title={notFound ? 'This piece is no longer available' : "We couldn't load this piece"}
+          action={
+            <div className="flex flex-wrap gap-3">
+              {!notFound && <Button size="sm" variant="secondary" onClick={reload}>Try again</Button>}
+              <Button size="sm" to="/shop">Browse the collection</Button>
+            </div>
+          }
+        >
+          {notFound ? 'It may have sold out or been renamed.' : error?.message}
+        </Notice>
+      </Container>
+    );
+  }
+
+  const picked = choice.productId === product.id ? choice : {};
+  const finish = picked.finish ?? product.finishes[0]?.name ?? '';
+  const size = picked.size ?? product.sizeOptions[0] ?? '';
+  const setFinish = (value) => setChoice({ productId: product.id, finish: value, size });
+  const setSize = (value) => setChoice({ productId: product.id, finish, size: value });
+
+  const orderPiece = () => {
+    const params = new URLSearchParams();
+    if (finish) params.set('finish', finish);
+    if (size) params.set('size', size);
+    navigate(`/order/${product.slug}${params.toString() ? `?${params}` : ''}`);
+  };
+
+  const deliveryNote = settings?.delivery?.note;
+
+  return (
+    <>
+      <div className="mx-auto w-full max-w-[1380px] px-4 sm:px-6 lg:px-8">
+        <nav aria-label="Breadcrumb" className="pt-6 text-sm text-muted">
+          <ol className="flex flex-wrap gap-2.5">
+            <li><Link to="/" className="hover:text-walnut">Home</Link> <span aria-hidden="true">/</span></li>
+            <li>
+              <Link to={product.collection ? `/shop/${product.collection.slug}` : '/shop'} className="hover:text-walnut">
+                {product.collection?.name || 'Collection'}
+              </Link>{' '}
+              <span aria-hidden="true">/</span>
+            </li>
+            <li aria-current="page" className="text-ink">{product.name}</li>
+          </ol>
         </nav>
 
-        {/* Product Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
-          {/* Left Column - Images */}
-          <div className="space-y-6">
-            <div className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-2xl p-6 border border-slate-200 dark:border-slate-700 shadow-xl">
-              <ProductImageGallery images={(product.photos || []).map(p => typeof p === 'string' ? p : p.url)} productName={product.name} />
-            </div>
-          </div>
+        <section className="grid items-start gap-6 py-6 pb-12 min-[900px]:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)]">
+          <ProductGallery key={product.id} product={product} />
 
-          {/* Right Column - Details */}
-          <div className="space-y-6">
-            {/* Category Badge */}
-            {product.category && (
-              <div className="flex items-center gap-3">
-                <span className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-cyan-700 dark:text-cyan-300 bg-gradient-to-r from-cyan-50 to-sky-50 dark:from-cyan-900/30 dark:to-sky-900/30 rounded-full border border-cyan-200 dark:border-cyan-800 shadow-sm">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-                  </svg>
-                  {product.category}
-                </span>
-                {product.origin && (
-                  <span className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-full border shadow-sm ${product.origin === 'Local'
-                      ? 'text-green-700 dark:text-green-300 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/30 dark:to-emerald-900/30 border-green-200 dark:border-green-800'
-                      : 'text-purple-700 dark:text-purple-300 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/30 dark:to-pink-900/30 border-purple-200 dark:border-purple-800'
-                    }`}>
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    {product.origin}
-                  </span>
-                )}
-              </div>
+          <div className="min-w-0 min-[900px]:max-w-[440px]">
+            <Eyebrow>{product.collection ? `${product.collection.name} collection` : 'AddHomes'}</Eyebrow>
+            <h1 className="my-3 text-[32px] leading-[1.15] tracking-[-1.2px] sm:text-[36px]">{product.name}</h1>
+            {(product.shortDescription || product.description) && (
+              <p className="leading-[1.75] text-muted">{product.shortDescription || product.description}</p>
             )}
 
-            {/* Product Name */}
-            <div>
-              <h1 className="text-4xl md:text-5xl font-bold text-slate-900 dark:text-slate-100 mb-3 leading-tight">
-                {product.name}
-              </h1>
-              {product.typeNote && (
-                <p className="text-lg text-slate-600 dark:text-slate-400 font-medium">
-                  {product.typeNote}
-                </p>
-              )}
+            <div className="my-5 border-y border-line py-5">
+              <p className="font-heading text-[28px] font-semibold text-walnut">{formatPrice(product.price)}</p>
+              <p className="mt-1 flex items-start gap-2 text-sm text-muted">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {leadTimeLabel(product)}
+                  {product.price !== null && product.isMadeToOrder && ' · 50% deposit to start'}
+                </span>
+              </p>
             </div>
 
-            {/* Rating */}
-            {product.rating && (
-              <div className="flex items-center gap-3 bg-gradient-to-r from-yellow-50 to-orange-50 dark:from-yellow-900/20 dark:to-orange-900/20 rounded-xl p-4 border border-yellow-200 dark:border-yellow-800/50">
-                <div className="flex items-center gap-1">
-                  {[...Array(5)].map((_, i) => (
-                    <svg
-                      key={i}
-                      className={`w-6 h-6 ${i < Math.floor(product.rating)
-                          ? 'text-yellow-400 fill-current'
-                          : 'text-slate-300 dark:text-slate-600'
-                        }`}
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"
-                      />
-                    </svg>
+            {product.finishes.length > 0 && (
+              <fieldset className="mb-5">
+                <legend className="mb-2.5 flex w-full justify-between text-[15px]">
+                  Finish <span className="text-muted">{finish}</span>
+                </legend>
+                <div className="flex flex-wrap gap-3">
+                  {product.finishes.map((f) => (
+                    <button
+                      key={f.name}
+                      type="button"
+                      onClick={() => setFinish(f.name)}
+                      aria-pressed={finish === f.name}
+                      aria-label={f.name}
+                      title={f.name}
+                      style={{ backgroundColor: f.hex }}
+                      className={`h-8 w-8 rounded-full border-[3px] border-ivory ${finish === f.name ? 'outline outline-1 outline-walnut' : 'outline outline-1 outline-line'}`}
+                    />
                   ))}
                 </div>
-                <span className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                  {product.rating} out of 5
-                </span>
+              </fieldset>
+            )}
+
+            {product.sizeOptions.length > 1 ? (
+              <fieldset className="mb-5">
+                <legend className="mb-2.5 text-[15px]">Size</legend>
+                <div className="flex flex-wrap gap-2">
+                  {product.sizeOptions.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setSize(s)}
+                      aria-pressed={size === s}
+                      className={`min-h-11 rounded-md border px-4 text-[15px] ${size === s ? 'border-walnut bg-white text-ink ring-1 ring-walnut' : 'border-line text-ink hover:border-walnut/50'}`}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            ) : (product.sizeOptions[0] || product.dimensions) && (
+              <div className="mb-5">
+                <p className="mb-2.5 text-[15px]">Dimensions</p>
+                <p className="rounded-md border border-line px-3.5 py-3 text-[15px] text-muted">{product.sizeOptions[0] || product.dimensions}</p>
               </div>
             )}
 
-            {/* Price & Quantity */}
-            <div className="grid grid-cols-2 gap-4">
-              {product.price && (
-                <div className="bg-gradient-to-br from-cyan-50 to-sky-50 dark:from-cyan-900/20 dark:to-sky-900/20 rounded-2xl p-6 border border-cyan-200 dark:border-cyan-800 shadow-lg">
-                  <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mb-2 flex items-center gap-2">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    Price
-                  </p>
-                  <p className="text-3xl font-bold bg-gradient-to-r from-cyan-600 to-sky-600 bg-clip-text text-transparent">
-                    {product.price}
-                  </p>
-                </div>
-              )}
-              {product.quantity !== undefined && (
-                <div className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-2xl p-6 border border-green-200 dark:border-green-800 shadow-lg">
-                  <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mb-2 flex items-center gap-2">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                    </svg>
-                    In Stock
-                  </p>
-                  <p className="text-3xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
-                    {product.quantity}
-                  </p>
-                </div>
-              )}
+            <Button size="lg" className="w-full" onClick={orderPiece}>
+              Order this piece <span aria-hidden="true">↗</span>
+            </Button>
+            <div className="mt-4 text-center">
+              <TextLink onClick={() => setInquiryOpen(true)}>Want a different size or fabric? Ask us</TextLink>
             </div>
 
-            {/* Description */}
-            {product.description && (
-              <div className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-2xl p-6 border border-slate-200 dark:border-slate-700 shadow-lg">
-                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-2">
-                  <svg className="w-5 h-5 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  Description
-                </h2>
-                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {product.description}
-                </p>
-              </div>
-            )}
-
-            {/* Material Specifications */}
-            {(product.color || product.size || product.thickness || product.laminated !== undefined) && (
-              <div className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-2xl p-6 border border-slate-200 dark:border-slate-700 shadow-lg">
-                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-2">
-                  <svg className="w-5 h-5 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                  </svg>
-                  Material Specifications
-                </h2>
-                <div className="grid grid-cols-2 gap-4">
-                  {product.color && (
-                    <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-700/50 rounded-xl">
-                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-400 to-sky-400 flex items-center justify-center">
-                        <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
-                        </svg>
-                      </div>
-                      <div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Color</p>
-                        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{product.color}</p>
-                      </div>
-                    </div>
-                  )}
-                  {product.size && (
-                    <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-700/50 rounded-xl">
-                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-sky-400 to-blue-400 flex items-center justify-center">
-                        <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-                        </svg>
-                      </div>
-                      <div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Size</p>
-                        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{product.size}</p>
-                      </div>
-                    </div>
-                  )}
-                  {product.thickness && (
-                    <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-700/50 rounded-xl">
-                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-400 to-indigo-400 flex items-center justify-center">
-                        <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                        </svg>
-                      </div>
-                      <div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Thickness</p>
-                        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{product.thickness}</p>
-                      </div>
-                    </div>
-                  )}
-                  {product.laminated !== undefined && (
-                    <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-700/50 rounded-xl">
-                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center">
-                        <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-                        </svg>
-                      </div>
-                      <div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Laminated</p>
-                        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                          {product.laminated ? 'Yes' : 'No'}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Additional Specifications from backend */}
-            {product.specifications && (
-              <div className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-2xl p-6 border border-slate-200 dark:border-slate-700 shadow-lg">
-                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-2">
-                  <svg className="w-5 h-5 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
-                  Additional Specifications
-                </h2>
-                <ProductSpecs specs={product.specifications} />
-              </div>
-            )}
-
-            {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row gap-4 pt-4">
-              <Button
-                onClick={handleOrderNow}
-                variant="primary"
-                size="large"
-                className="flex-1 bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-600 hover:to-sky-600 shadow-lg shadow-cyan-500/30 text-white font-semibold"
-              >
-                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                </svg>
-                Order Now
-              </Button>
-              <Button
-                onClick={() => navigate('/products')}
-                variant="secondary"
-                size="large"
-                className="flex-1 border-2 border-slate-300 dark:border-slate-600 hover:border-cyan-400 dark:hover:border-cyan-500"
-              >
-                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-                </svg>
-                Browse More
-              </Button>
-            </div>
-
-            {/* Trust Badges */}
-            <div className="grid grid-cols-3 gap-4 pt-6">
-              <div className="text-center p-4 bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-xl border border-green-200 dark:border-green-800">
-                <svg className="w-8 h-8 text-green-500 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Quality Guaranteed</p>
-              </div>
-              <div className="text-center p-4 bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-900/20 dark:to-cyan-900/20 rounded-xl border border-blue-200 dark:border-blue-800">
-                <svg className="w-8 h-8 text-blue-500 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
-                <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Fast Processing</p>
-              </div>
-              <div className="text-center p-4 bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-xl border border-purple-200 dark:border-purple-800">
-                <svg className="w-8 h-8 text-purple-500 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                </svg>
-                <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Secure Payment</p>
-              </div>
-            </div>
+            <ul className="mt-5 grid gap-2.5 border-t border-line pt-5 text-[15px]">
+              <li className="flex items-center gap-2.5"><Ruler className="h-4 w-4 text-walnut" aria-hidden="true" />Made-to-measure options</li>
+              <li className="flex items-center gap-2.5"><Truck className="h-4 w-4 text-walnut" aria-hidden="true" />Delivery & installation arranged with you</li>
+              <li className="flex items-center gap-2.5"><MessagesSquare className="h-4 w-4 text-walnut" aria-hidden="true" />Care advice from our team</li>
+            </ul>
           </div>
-        </div>
+        </section>
       </div>
-    </div>
+
+      <InfoTabs key={product.id} tabs={buildTabs(product, deliveryNote)} />
+
+      {related?.length > 0 && (
+        <section aria-labelledby="related-title" className="py-12">
+          <Container>
+            <SectionHeading
+              eyebrow="Complete the space"
+              title="Better together."
+              id="related-title"
+              action={<TextLink to={product.collection ? `/shop/${product.collection.slug}` : '/shop'}>Browse collection</TextLink>}
+            />
+            <ul className="grid grid-cols-1 gap-5 min-[600px]:grid-cols-2 min-[900px]:grid-cols-3">
+              {related.map((p) => <li key={p.id}><ProductCard product={p} /></li>)}
+            </ul>
+          </Container>
+        </section>
+      )}
+
+      <Dialog
+        open={inquiryOpen}
+        onClose={() => setInquiryOpen(false)}
+        title="Make it yours"
+        description={`Tell us what to change on the ${product.name} and we'll call you with a quote.`}
+      >
+        <CustomRequestForm product={product} onDone={() => setInquiryOpen(false)} />
+      </Dialog>
+    </>
   );
 };
 

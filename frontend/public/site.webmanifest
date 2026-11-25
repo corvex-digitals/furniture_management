@@ -1,23 +1,23 @@
 {
-  "name": "AddHomes Creative Woodworks",
+  "name": "AddHomes",
   "short_name": "AddHomes",
-  "description": "Premium furniture manufacturing and interior design solutions by AddHomes Creative Woodworks",
+  "description": "Thoughtful furniture and custom interiors, crafted in Addis Ababa.",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/android-chrome-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
-  "theme_color": "#d97706",
-  "background_color": "#ffffff",
+  "theme_color": "#6E4424",
+  "background_color": "#FAF8F4",
   "display": "standalone",
   "orientation": "portrait-primary",
   "start_url": "/",

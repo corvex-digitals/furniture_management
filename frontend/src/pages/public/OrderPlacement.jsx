@@ -1,301 +1,342 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { productApi } from '../../services/productApi';
-import { orderApi } from '../../services/orderApi';
-import { resolveImageUrl } from '../../utils/imageUrl';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { CheckCircle2, Minus, Plus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import Button from '../../components/common/Button';
-import Loader from '../../components/common/Loader';
-import ErrorState from '../../components/common/ErrorState';
-import GlassCard from '../../components/common/GlassCard';
-import OrderSuccessModal from '../../components/order/OrderSuccessModal';
+import { Button, Container, Eyebrow, Field, Input, Notice, Select, Spinner, Textarea } from '../../components/storefront/ui';
+import { useFetch } from '../../hooks/useStorefront';
+import usePageTitle from '../../hooks/usePageTitle';
+import storefrontApi from '../../services/storefrontApi';
+import { orderApi } from '../../services/orderApi';
+import { addressApi } from '../../services/addressApi';
+import { formatPrice, leadTimeLabel } from '../../utils/format';
+import { imageSrc } from '../../utils/imageUrl';
+import { nextPayment, startPayment } from '../../utils/payments';
 
-// Swagger Order schema:
-// id, userId (required), productName (required), quantity (required),
-// deliveryAddressId (integer), status (enum), totalAmount, createdAt
+const MAX_QTY = 20;
 
-const OrderPlacement = () => {
-  const { productId } = useParams();
-  const navigate = useNavigate();
-  const { user } = useAuth();
-
-  const [product, setProduct] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(null);
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [orderResponse, setOrderResponse] = useState(null);
-  const [isCustomOrder, setIsCustomOrder] = useState(false);
-
-  const [formData, setFormData] = useState({
-    quantity: 1,
-    deliveryAddressId: '', // Should be an integer link to an Address
-    paymentMethod: 'Chapa',
-    customNotes: '',
-  });
-
-  const [formErrors, setFormErrors] = useState({});
+/** Saved delivery addresses as radio cards, with an inline form to add one. */
+const AddressPicker = ({ value, onChange }) => {
+  const [addresses, setAddresses] = useState(null);
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState({ street: '', city: 'Addis Ababa' });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    fetchProduct();
-  }, [productId]);
+    let active = true;
+    addressApi
+      .getAddresses()
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res) ? res : res?.data || [];
+        setAddresses(list);
+        const preferred = list.find((a) => a.isDefault) || list[0];
+        if (preferred) onChange(String(preferred.id));
+        else setAdding(true);
+      })
+      .catch(() => active && setAddresses([]));
+    return () => { active = false; };
+    // Load once; onChange is a stable state setter from the parent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const fetchProduct = async () => {
+  const save = async () => {
+    if (draft.street.trim().length < 3 || draft.city.trim().length < 2) {
+      setError('Please add the street / area and city.');
+      return;
+    }
+    setSaving(true);
+    setError('');
     try {
-      setLoading(true);
-      setError(null);
-      // Fetch product details to get its name for the order
-      const data = await productApi.getProductById(productId);
-      setProduct(data);
+      const res = await addressApi.createAddress({ street: draft.street.trim(), city: draft.city.trim(), isDefault: !addresses?.length });
+      const created = res.data || res;
+      setAddresses((list) => [...(list || []), created]);
+      onChange(String(created.id));
+      setAdding(false);
+      setDraft({ street: '', city: 'Addis Ababa' });
     } catch (err) {
       setError(err.message);
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
+  if (addresses === null) return <p className="text-sm text-muted">Loading your addresses…</p>;
 
-  const validateForm = () => {
-    const errors = {};
-    if (formData.quantity < 1) {
-      errors.quantity = 'Quantity must be at least 1';
-    }
-    setFormErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
+  const option = (checked) =>
+    `flex cursor-pointer items-start gap-3 rounded-lg border p-4 text-[15px] transition-colors ${checked ? 'border-walnut bg-white ring-1 ring-walnut' : 'border-line hover:border-walnut/50'}`;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  return (
+    <fieldset className="space-y-2.5">
+      <legend className="mb-2 text-sm font-semibold">Delivery address</legend>
+      {addresses.map((a) => (
+        <label key={a.id} className={option(value === String(a.id))}>
+          <input type="radio" name="address" className="mt-1 accent-walnut" checked={value === String(a.id)} onChange={() => onChange(String(a.id))} />
+          <span>
+            {a.street}<span className="block text-sm text-muted">{[a.city, a.state, a.country].filter(Boolean).join(', ')}</span>
+          </span>
+        </label>
+      ))}
+      <label className={option(value === '')}>
+        <input type="radio" name="address" className="mt-1 accent-walnut" checked={value === ''} onChange={() => onChange('')} />
+        <span>
+          Arrange delivery by phone
+          <span className="block text-sm text-muted">We'll call you to confirm where and when.</span>
+        </span>
+      </label>
 
-    if (!user) {
-      alert('Please log in to place an order');
-      navigate('/login');
-      return;
-    }
+      {adding ? (
+        <div className="space-y-3 rounded-lg border border-dashed border-line p-4">
+          <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
+            <Field label="Street / area" required>
+              {(p) => <Input {...p} value={draft.street} onChange={(e) => setDraft((d) => ({ ...d, street: e.target.value }))} placeholder="e.g. Bole, near Edna Mall" autoComplete="street-address" />}
+            </Field>
+            <Field label="City" required>
+              {(p) => <Input {...p} value={draft.city} onChange={(e) => setDraft((d) => ({ ...d, city: e.target.value }))} autoComplete="address-level2" />}
+            </Field>
+          </div>
+          {error && <p className="text-sm text-brick">{error}</p>}
+          <div className="flex gap-2">
+            <Button size="sm" onClick={save} loading={saving}>Save address</Button>
+            {addresses.length > 0 && <Button size="sm" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button>}
+          </div>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setAdding(true)} className="text-[15px] font-medium text-walnut underline underline-offset-4">
+          + Add a new address
+        </button>
+      )}
+    </fieldset>
+  );
+};
 
-    if (!validateForm()) return;
+const SignInPrompt = ({ product }) => {
+  const location = useLocation();
+  return (
+    <Container className="max-w-xl py-16 text-center">
+      <Eyebrow>Almost there</Eyebrow>
+      <h1 className="mt-3 text-[32px] leading-tight tracking-[-1px]">Log in to order {product ? `the ${product.name}` : 'this piece'}</h1>
+      <p className="mt-3 text-muted">We use your account to keep you updated on production and delivery. It takes a minute to create one.</p>
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <Button to="/login" state={{ from: location }}>Log in</Button>
+        <Button to="/register" state={{ from: location }} variant="secondary">Create an account</Button>
+      </div>
+    </Container>
+  );
+};
 
+const OrderConfirmation = ({ order }) => {
+  const payment = nextPayment(order);
+  const [paying, setPaying] = useState(false);
+  const [error, setError] = useState('');
+
+  const pay = async () => {
+    setPaying(true);
+    setError('');
     try {
-      setSubmitting(true);
-      setError(null);
-
-      const totalPrice = product.price ? parseFloat(product.price) * parseInt(formData.quantity) : null;
-
-      const orderData = {
-        productName: product.name,
-        quantity: parseInt(formData.quantity),
-        customNotes: formData.customNotes || '',
-        totalPrice,
-      };
-
-      // Ready-made order: include productId so backend deducts finished product stock
-      // Custom order: no productId, backend sets isCustom = true and calculates deposit
-      if (!isCustomOrder) {
-        orderData.productId = parseInt(productId);
-      }
-
-      // Only include deliveryAddressId if it has a value
-      if (formData.deliveryAddressId && formData.deliveryAddressId !== '') {
-        orderData.deliveryAddressId = parseInt(formData.deliveryAddressId);
-      }
-
-      console.log('Sending order data:', orderData);
-      const response = await orderApi.createOrder(orderData);
-      console.log('Order response:', response);
-
-      // Backend returns { data: order, message: '...' }
-      const order = response.data || response;
-      const orderId = order.id;
-
-      if (!orderId) {
-        throw new Error('Invalid response from order service - no order ID received');
-      }
-
-      // Store the response and show success modal
-      setOrderResponse(response);
-      setShowSuccessModal(true);
+      await startPayment(order.id, payment.type);
     } catch (err) {
-      setError(err.message || 'Failed to place order');
+      setError(err.message);
+      setPaying(false);
+    }
+  };
+
+  return (
+    <Container className="max-w-2xl py-14">
+      <div className="rounded-xl border border-line bg-white p-6 sm:p-10">
+        <CheckCircle2 className="h-10 w-10 text-olive" aria-hidden="true" />
+        <h1 className="mt-4 text-[30px] leading-tight tracking-[-1px]">Thank you — your order is in.</h1>
+        <p className="mt-2 text-muted">
+          Order <strong className="text-ink">{order.orderNumber}</strong> for {order.quantity} × {order.productName}
+          {order.selectedFinish && ` · ${order.selectedFinish}`}{order.selectedSize && ` · ${order.selectedSize}`}.
+        </p>
+
+        <div className="my-6 rounded-lg bg-surface p-5 text-[15px]">
+          {payment ? (
+            <>
+              <p className="font-semibold">Next step: {payment.type === 'deposit' ? 'pay your 50% deposit' : 'complete payment'}</p>
+              <p className="mt-1 text-muted">
+                {payment.type === 'deposit'
+                  ? `${formatPrice(payment.amount)} now starts production. The balance of ${formatPrice(Number(order.totalPrice) - payment.amount)} is due when your piece is finished.`
+                  : `${formatPrice(payment.amount)} via Chapa confirms your order.`}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold">Next step: we'll confirm the price</p>
+              <p className="mt-1 text-muted">Our team will call you to confirm details and send a quote before you pay anything.</p>
+            </>
+          )}
+        </div>
+
+        {error && <Notice tone="error" className="mb-4">{error}</Notice>}
+        <div className="flex flex-wrap gap-3">
+          {payment && <Button onClick={pay} loading={paying}>{payment.label} · {formatPrice(payment.amount)}</Button>}
+          <Button to={`/order-tracking?order=${encodeURIComponent(order.orderNumber)}`} variant="secondary">Track this order</Button>
+        </div>
+        {payment && <p className="mt-4 text-sm text-muted">You can also pay later from “My orders”.</p>}
+      </div>
+    </Container>
+  );
+};
+
+const OrderPlacement = () => {
+  const { productId: slug } = useParams();
+  const [searchParams] = useSearchParams();
+  const { isAuthenticated } = useAuth();
+  const { data: product, loading, error } = useFetch(`product:${slug}`, (o) => storefrontApi.getProduct(slug, o));
+  usePageTitle(product ? `Order ${product.name}` : 'Order');
+
+  const [form, setForm] = useState({
+    quantity: 1,
+    finish: searchParams.get('finish') || '',
+    size: searchParams.get('size') || '',
+    addressId: '',
+    notes: '',
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [order, setOrder] = useState(null);
+
+  if (loading && !product) return <Spinner label="Loading your order…" className="py-32" />;
+  if (error || !product) {
+    return (
+      <Container className="py-20">
+        <Notice tone="error" title="We couldn't find this piece" action={<Button size="sm" to="/shop">Browse the collection</Button>}>
+          {error?.message}
+        </Notice>
+      </Container>
+    );
+  }
+  if (!isAuthenticated) return <SignInPrompt product={product} />;
+  if (order) return <OrderConfirmation order={order} />;
+
+  // Fall back to the first option if the URL had none or an outdated one
+  const finish = product.finishes.some((f) => f.name === form.finish) ? form.finish : product.finishes[0]?.name || '';
+  const size = product.sizeOptions.includes(form.size) ? form.size : product.sizeOptions[0] || '';
+  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
+  const madeToOrder = product.isMadeToOrder;
+  const total = product.price !== null ? product.price * form.quantity : null;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setSubmitError('');
+    try {
+      const res = await orderApi.createOrder({
+        productId: product.id,
+        productName: product.name,
+        quantity: form.quantity,
+        selectedFinish: finish || undefined,
+        selectedSize: size || undefined,
+        customNotes: form.notes.trim(),
+        ...(form.addressId ? { deliveryAddressId: Number(form.addressId) } : {}),
+      });
+      setOrder(res.data || res);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    } catch (err) {
+      setSubmitError(err.message);
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
-        <Loader size="large" text="Loading product..." />
-      </div>
-    );
-  }
-
-  if (error && !product) {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center p-4">
-        <ErrorState message={error} onRetry={fetchProduct} />
-      </div>
-    );
-  }
+  const photo = product.photos[0];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-cyan-50/20 to-sky-50/10 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800 py-12">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100">Place Your Order</h1>
-          <p className="text-slate-600 dark:text-slate-400 mt-2">Authenticated order as {user?.fullName || 'Guest'}</p>
-        </div>
+    <Container className="py-8 sm:py-12">
+      <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted">
+        <Link to={`/products/${product.slug}`} className="hover:text-walnut">← Back to {product.name}</Link>
+      </nav>
+      <h1 className="text-[32px] leading-tight tracking-[-1px] sm:text-[38px]">Your order</h1>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2">
-            <GlassCard className="p-6 md:p-8">
-              <h2 className="text-xl font-semibold mb-6">Order Details</h2>
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div>
-                  <label className="block text-sm font-medium mb-2">Quantity *</label>
-                  <input
-                    type="number" name="quantity" min="1" value={formData.quantity} onChange={handleInputChange}
-                    className="w-full px-4 py-3 rounded-lg border dark:bg-slate-900"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Delivery Address ID (Optional)</label>
-                  <input
-                    type="number" name="deliveryAddressId" value={formData.deliveryAddressId} onChange={handleInputChange}
-                    className="w-full px-4 py-3 rounded-lg border dark:bg-slate-900"
-                    placeholder="Enter saved address ID"
-                  />
-                </div>
-                {/* Customization Toggle */}
-                <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <label className="block text-sm font-medium">Want Customization?</label>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        {isCustomOrder
-                          ? 'You will pay 50% deposit upfront. Remaining after production completes.'
-                          : 'Ready-made: Pay full price for immediate delivery.'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsCustomOrder(!isCustomOrder)}
-                      className={`relative w-14 h-7 rounded-full transition-colors duration-200 ${isCustomOrder ? 'bg-cyan-500' : 'bg-slate-300 dark:bg-slate-600'}`}
-                    >
-                      <span className={`absolute top-0.5 left-0.5 w-6 h-6 bg-white rounded-full shadow transition-transform duration-200 ${isCustomOrder ? 'translate-x-7' : ''}`} />
-                    </button>
-                  </div>
-                </div>
+      <form onSubmit={submit} className="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_380px]">
+        <div className="space-y-8">
+          {/* Piece & options */}
+          <section className="rounded-xl border border-line bg-white p-5 sm:p-6" aria-labelledby="piece-title">
+            <div className="flex gap-4">
+              <div className="h-24 w-24 shrink-0 overflow-hidden rounded-md bg-card">
+                {photo && <img src={imageSrc(photo.url, 200)} alt="" className="h-full w-full object-cover" />}
+              </div>
+              <div className="min-w-0">
+                <h2 id="piece-title" className="text-xl">{product.name}</h2>
+                <p className="text-[15px] text-muted">{leadTimeLabel(product)}</p>
+                <p className="mt-1 font-semibold text-walnut">{formatPrice(product.price)}</p>
+              </div>
+            </div>
 
-                {/* Custom Notes — always shown for custom, optional for ready-made */}
-                <div>
-                  <label className="block text-sm font-medium mb-2">
-                    {isCustomOrder ? 'Customization Details *' : 'Notes (Optional)'}
-                  </label>
-                  <textarea
-                    name="customNotes" value={formData.customNotes} onChange={handleInputChange}
-                    className="w-full px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 dark:bg-slate-900 min-h-[100px] focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 transition-all"
-                    placeholder={isCustomOrder ? 'Describe your customization requirements (color, size, material preferences...)' : 'E.g. Special delivery instructions...'}
-                    required={isCustomOrder}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-3">Payment Method</label>
-                  <div className="flex gap-4">
-                    {['Chapa', 'Telebirr'].map(m => (
-                      <button
-                        key={m} type="button" onClick={() => setFormData(p => ({ ...p, paymentMethod: m }))}
-                        className={`px-6 py-3 rounded-lg border-2 transition-all ${formData.paymentMethod === m ? 'border-cyan-400 bg-cyan-50 dark:bg-cyan-900/20' : 'border-slate-200 dark:border-slate-700'
-                          }`}
-                      >
-                        {m}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {error && <div className="p-4 bg-red-50 text-red-600 rounded-lg">{error}</div>}
-
-                <div className="flex gap-4 pt-4">
-                  <Button type="submit" variant="primary" size="large" loading={submitting} disabled={submitting} className="flex-1">
-                    {submitting ? 'Processing...' : 'Place Order'}
-                  </Button>
-                  <Button type="button" variant="secondary" size="large" onClick={() => navigate(-1)}>Cancel</Button>
-                </div>
-              </form>
-            </GlassCard>
-          </div>
-
-          <div className="lg:col-span-1">
-            <GlassCard className="p-6">
-              <h2 className="text-xl font-semibold mb-4">Summary</h2>
-              {product && (
-                <div className="space-y-4">
-                  {product.photos?.[0] && (
-                    <img src={resolveImageUrl(product.photos[0].url)} alt={product.name} className="w-full h-32 object-cover rounded-lg" />
+            <div className="mt-6 grid gap-4 sm:grid-cols-3">
+              {product.finishes.length > 0 && (
+                <Field label="Finish">
+                  {(p) => (
+                    <Select {...p} value={finish} onChange={(e) => set('finish')(e.target.value)}>
+                      {product.finishes.map((f) => <option key={f.name}>{f.name}</option>)}
+                    </Select>
                   )}
-                  <div>
-                    <h3 className="font-semibold">{product.name}</h3>
-                    <p className="text-sm text-slate-500">Unit Price: ETB {product.price ? Number(product.price).toLocaleString() : 'Contact for price'}</p>
-                    {!isCustomOrder && (
-                      <p className="text-xs text-green-600 font-medium mt-1">{product.stockQuantity > 0 ? `${product.stockQuantity} in stock` : 'Out of stock'}</p>
-                    )}
-                  </div>
-
-                  {isCustomOrder && (
-                    <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-3">
-                      <p className="text-sm font-medium text-amber-800 dark:text-amber-300">Custom Order</p>
-                      <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">You pay 50% deposit now. Remaining 50% after production is complete.</p>
-                    </div>
-                  )}
-
-                  <div className="border-t pt-4 space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span>Subtotal</span>
-                      <span>{product.price ? `ETB ${(parseInt(product.price) * formData.quantity).toLocaleString()}` : '—'}</span>
-                    </div>
-                    {isCustomOrder && product.price && (
-                      <>
-                        <div className="flex justify-between text-sm text-amber-600 dark:text-amber-400">
-                          <span>Deposit (50%)</span>
-                          <span>ETB {(parseInt(product.price) * formData.quantity * 0.5).toLocaleString()}</span>
-                        </div>
-                        <div className="flex justify-between text-sm text-slate-500">
-                          <span>Remaining</span>
-                          <span>ETB {(parseInt(product.price) * formData.quantity * 0.5).toLocaleString()}</span>
-                        </div>
-                      </>
-                    )}
-                    <div className="flex justify-between font-bold text-lg border-t pt-2">
-                      <span>{isCustomOrder ? 'Due Now' : 'Total'}</span>
-                      <span className="text-cyan-600">
-                        {product.price
-                          ? `ETB ${(parseInt(product.price) * formData.quantity * (isCustomOrder ? 0.5 : 1)).toLocaleString()}`
-                          : '—'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                </Field>
               )}
-            </GlassCard>
-          </div>
-        </div>
-      </div>
+              {product.sizeOptions.length > 0 && (
+                <Field label="Size">
+                  {(p) => (
+                    <Select {...p} value={size} onChange={(e) => set('size')(e.target.value)}>
+                      {product.sizeOptions.map((s) => <option key={s}>{s}</option>)}
+                    </Select>
+                  )}
+                </Field>
+              )}
+              <div>
+                <span className="mb-1.5 block text-sm font-semibold" id="qty-label">Quantity</span>
+                <div className="inline-flex items-center rounded-md border border-line bg-white" role="group" aria-labelledby="qty-label">
+                  <button type="button" className="grid h-11 w-11 place-items-center text-ink disabled:text-muted/40" onClick={() => set('quantity')(Math.max(1, form.quantity - 1))} disabled={form.quantity <= 1} aria-label="Decrease quantity">
+                    <Minus className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <output className="w-10 text-center font-semibold" aria-live="polite">{form.quantity}</output>
+                  <button type="button" className="grid h-11 w-11 place-items-center text-ink disabled:text-muted/40" onClick={() => set('quantity')(Math.min(MAX_QTY, form.quantity + 1))} disabled={form.quantity >= MAX_QTY} aria-label="Increase quantity">
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
 
-      {/* Success Modal */}
-      <OrderSuccessModal
-        isOpen={showSuccessModal}
-        onClose={() => setShowSuccessModal(false)}
-        orderData={orderResponse}
-      />
-    </div>
+          <section className="rounded-xl border border-line bg-white p-5 sm:p-6">
+            <AddressPicker value={form.addressId} onChange={set('addressId')} />
+          </section>
+
+          <section className="rounded-xl border border-line bg-white p-5 sm:p-6">
+            <Field label="Notes for our team" hint="Optional — access details, delivery timing, small adjustments…">
+              {(p) => <Textarea {...p} rows={3} value={form.notes} onChange={(e) => set('notes')(e.target.value)} maxLength={1000} />}
+            </Field>
+          </section>
+        </div>
+
+        {/* Summary */}
+        <aside className="rounded-xl bg-surface p-6 lg:sticky lg:top-28" aria-labelledby="summary-title">
+          <h2 id="summary-title" className="text-xl">Summary</h2>
+          <dl className="mt-4 space-y-2.5 text-[15px]">
+            <div className="flex justify-between gap-4"><dt className="text-muted">{product.name} × {form.quantity}</dt><dd>{formatPrice(total)}</dd></div>
+            {finish && <div className="flex justify-between gap-4"><dt className="text-muted">Finish</dt><dd>{finish}</dd></div>}
+            {size && <div className="flex justify-between gap-4"><dt className="text-muted">Size</dt><dd>{size}</dd></div>}
+            <div className="flex justify-between gap-4"><dt className="text-muted">Delivery</dt><dd>Confirmed by phone</dd></div>
+          </dl>
+          <div className="my-5 border-t border-line pt-4">
+            {total === null ? (
+              <p className="text-[15px] text-muted">We'll confirm the price with you before you pay anything.</p>
+            ) : madeToOrder ? (
+              <>
+                <div className="flex justify-between font-heading text-lg font-semibold"><span>Due now (50%)</span><span className="text-walnut">{formatPrice(total / 2)}</span></div>
+                <p className="mt-1 text-sm text-muted">Balance of {formatPrice(total / 2)} when your piece is finished. Total {formatPrice(total)}.</p>
+              </>
+            ) : (
+              <div className="flex justify-between font-heading text-lg font-semibold"><span>Total</span><span className="text-walnut">{formatPrice(total)}</span></div>
+            )}
+          </div>
+          {submitError && <Notice tone="error" className="mb-4">{submitError}</Notice>}
+          <Button type="submit" size="lg" className="w-full" loading={submitting}>Place order</Button>
+          <p className="mt-3 text-center text-sm text-muted">You'll pay securely with Chapa on the next step.</p>
+        </aside>
+      </form>
+    </Container>
   );
 };
 

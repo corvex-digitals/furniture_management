@@ -41,7 +41,7 @@ const Unauthorized = () => {
             <div className="space-y-3">
               <Link
                 to={user ? redirectByRole(user.role) : '/'}
-                className="w-full inline-flex justify-center items-center px-4 py-3 bg-cyan-400 hover:bg-cyan-500 text-white font-bold rounded-lg transition-all duration-200 shadow-lg shadow-cyan-400/20"
+                className="w-full inline-flex justify-center items-center px-4 py-3 bg-brand-500 hover:bg-brand-500 text-white font-bold rounded-lg transition-all duration-200 shadow-sm"
               >
                 Go to Dashboard
               </Link>

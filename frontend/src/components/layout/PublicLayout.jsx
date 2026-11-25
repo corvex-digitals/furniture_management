@@ -1,17 +1,16 @@
 import { Outlet } from 'react-router-dom';
-import PublicNavigation from './PublicNavigation';
-import Footer from './Footer';
+import StoreHeader from '../storefront/StoreHeader';
+import StoreFooter from '../storefront/StoreFooter';
 
-const PublicLayout = () => {
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-stone-50 via-amber-50/20 to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-stone-950">
-      <PublicNavigation />
-      <main className="pt-16">
-        <Outlet />
-      </main>
-      <Footer />
-    </div>
-  );
-};
+/** Shell for every customer-facing page: AddHomes header, content, footer. Always light. */
+const PublicLayout = () => (
+  <div className="storefront flex min-h-screen flex-col">
+    <StoreHeader />
+    <main id="main" className="flex-1">
+      <Outlet />
+    </main>
+    <StoreFooter />
+  </div>
+);
 
 export default PublicLayout;

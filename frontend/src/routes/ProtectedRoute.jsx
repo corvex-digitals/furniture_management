@@ -23,8 +23,8 @@ const ProtectedRoute = ({
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
-        <div className="bg-white/60 dark:bg-slate-800/60 backdrop-blur-md border border-white/30 dark:border-slate-700/30 rounded-2xl shadow-lg shadow-black/5 p-8 text-center">
-          <div className="w-12 h-12 border-4 border-slate-200 dark:border-slate-700 border-t-cyan-400 rounded-full animate-spin mx-auto mb-4"></div>
+        <div className="bg-white dark:bg-slate-800 border border-white/30 dark:border-slate-700/30 rounded-2xl shadow-sm shadow-black/5 p-8 text-center">
+          <div className="w-12 h-12 border-4 border-slate-200 dark:border-slate-700 border-t-brand-400 rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-slate-600 dark:text-slate-300 font-medium">Verifying access...</p>
         </div>
       </div>

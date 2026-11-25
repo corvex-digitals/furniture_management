@@ -5,10 +5,10 @@
     
     <!-- Primary Meta Tags -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="title" content="AddHomes Creative Woodworks - Furniture & Interior Design" />
-    <meta name="description" content="Premium furniture manufacturing and interior design solutions by AddHomes Creative Woodworks. Custom furniture, kitchen cabinets, CNC panels, and interior finishing." />
-    <meta name="keywords" content="furniture, interior design, woodworking, custom furniture, kitchen cabinets, CNC panels, Addis Ababa, AddHomes Creative Woodworks" />
-    <meta name="author" content="AddHomes Creative Woodworks" />
+    <meta name="title" content="AddHomes — Furniture & custom interiors in Addis Ababa" />
+    <meta name="description" content="Thoughtful furniture, fitted kitchens and custom interiors from AddHomes, crafted in Addis Ababa." />
+    <meta name="keywords" content="furniture, interior design, woodworking, custom furniture, kitchen cabinets, CNC panels, Addis Ababa, AddHomes" />
+    <meta name="author" content="AddHomes" />
     <meta name="robots" content="index, follow" />
     <meta name="language" content="English" />
     <meta name="revisit-after" content="7 days" />
@@ -25,24 +25,24 @@
     <link rel="manifest" href="/site.webmanifest" />
     
     <!-- Theme Color for Mobile Browsers -->
-    <meta name="theme-color" content="#d97706" />
-    <meta name="msapplication-TileColor" content="#d97706" />
+    <meta name="theme-color" content="#6E4424" />
+    <meta name="msapplication-TileColor" content="#6E4424" />
     <meta name="msapplication-config" content="/browserconfig.xml" />
     
     <!-- Open Graph / Facebook Meta Tags -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://addhomescreative.com/" />
-    <meta property="og:title" content="AddHomes Creative Woodworks - Furniture & Interior Design" />
-    <meta property="og:description" content="Premium furniture manufacturing and interior design solutions. Custom furniture, kitchen cabinets, CNC panels, and interior finishing in Addis Ababa." />
+    <meta property="og:title" content="AddHomes — Furniture & custom interiors in Addis Ababa" />
+    <meta property="og:description" content="Thoughtful furniture, fitted kitchens and custom interiors from AddHomes, crafted in Addis Ababa." />
     <meta property="og:image" content="/android-chrome-512x512.png" />
-    <meta property="og:site_name" content="AddHomes Creative Woodworks" />
+    <meta property="og:site_name" content="AddHomes" />
     <meta property="og:locale" content="en_US" />
     
     <!-- Twitter Card Meta Tags -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://addhomescreative.com/" />
-    <meta name="twitter:title" content="AddHomes Creative Woodworks - Furniture & Interior Design" />
-    <meta name="twitter:description" content="Premium furniture manufacturing and interior design solutions. Custom furniture, kitchen cabinets, CNC panels, and interior finishing in Addis Ababa." />
+    <meta name="twitter:title" content="AddHomes — Furniture & custom interiors in Addis Ababa" />
+    <meta name="twitter:description" content="Thoughtful furniture, fitted kitchens and custom interiors from AddHomes, crafted in Addis Ababa." />
     <meta name="twitter:image" content="/android-chrome-512x512.png" />
     
     <!-- Security Headers -->
@@ -50,18 +50,19 @@
     <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests" />
     
     <!-- Performance & Preconnect -->
-    <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600&family=Open+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
     
     <!-- Page Title -->
-    <title>AddHomes Creative Woodworks - Furniture & Interior Design</title>
+    <title>AddHomes — Furniture & custom interiors in Addis Ababa</title>
     
     <!-- Theme Script - Prevent Flash -->
     <script>
-      // Apply theme immediately to prevent flash - default to light mode
+      // Dark mode is an admin-only preference; customer pages are always light.
       (function() {
-        const theme = localStorage.getItem('ah_theme') || 'light';
-        if (theme === 'dark') {
+        var theme = localStorage.getItem('ah_theme') || 'light';
+        if (theme === 'dark' && location.pathname.indexOf('/admin') === 0) {
           document.documentElement.classList.add('dark');
         }
         // Add no-transition class to prevent transitions on page load
@@ -73,7 +74,7 @@
     <noscript>
       <div style="padding: 2rem; text-align: center; font-family: system-ui, -apple-system, sans-serif;">
         <h1>JavaScript Required</h1>
-        <p>AddHomes Creative Woodworks requires JavaScript to be enabled. Please enable JavaScript in your browser settings to continue.</p>
+        <p>AddHomes requires JavaScript to be enabled. Please enable JavaScript in your browser settings to continue.</p>
       </div>
     </noscript>
     <div id="root"></div>

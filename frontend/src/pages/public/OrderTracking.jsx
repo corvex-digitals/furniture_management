@@ -1,341 +1,231 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Check, ChevronDown, ImageOff, PackageSearch } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { Button, Container, EmptyState, Eyebrow, Notice, Spinner, StatusBadge } from '../../components/storefront/ui';
+import usePageTitle from '../../hooks/usePageTitle';
 import { orderApi } from '../../services/orderApi';
-import { resolveImageUrl } from '../../utils/imageUrl';
-import Button from '../../components/common/Button';
-import Loader from '../../components/common/Loader';
-import ErrorState from '../../components/common/ErrorState';
+import { formatDate, formatPrice } from '../../utils/format';
+import { imageSrc } from '../../utils/imageUrl';
+import { ACTIVE_STATUSES, orderSteps } from '../../utils/orderStatus';
+import { nextPayment, startPayment } from '../../utils/payments';
 
-const OrderTracking = () => {
-  const navigate = useNavigate();
-  const [orderId, setOrderId] = useState('');
-  const [orderData, setOrderData] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [searched, setSearched] = useState(false);
+/** One shape for orders from /api/orders. */
+const normalize = (o) => ({
+  id: o.id,
+  orderNumber: o.orderNumber || (o.id ? `#${o.id}` : ''),
+  productName: o.productName,
+  productSlug: o.product?.slug || o.productSlug || null,
+  image: o.image || o.product?.photos?.[0]?.url || null,
+  quantity: o.quantity,
+  selectedFinish: o.selectedFinish,
+  selectedSize: o.selectedSize,
+  isCustom: o.isCustom,
+  status: o.status,
+  totalPrice: o.totalPrice !== null && o.totalPrice !== undefined ? Number(o.totalPrice) : null,
+  depositAmount: o.depositAmount !== null && o.depositAmount !== undefined ? Number(o.depositAmount) : null,
+  payments: (o.payments || []).map((p) => ({ ...p, amount: Number(p.amount) })),
+  createdAt: o.createdAt,
+  updatedAt: o.updatedAt,
+});
 
-  const orderStatuses = [
-    { key: 'OrderSubmitted', label: 'Order Submitted', icon: '📝' },
-    { key: 'PaymentConfirmed', label: 'Payment Confirmed', icon: '✅' },
-    { key: 'UnderProcess', label: 'Under Production', icon: '⚙️' },
-    { key: 'Completed', label: 'Production Complete', icon: '🏭' },
-    { key: 'ReadyForDelivery', label: 'Ready for Delivery', icon: '📦' },
-    { key: 'Delivered', label: 'Delivered', icon: '🎉' },
-  ];
+const Timeline = ({ order }) => {
+  const { steps, currentIndex, cancelled } = orderSteps(order);
+  if (cancelled) {
+    return (
+      <Notice tone="error" title="This order was cancelled">
+        If you didn't expect this, please call us and we'll help.
+      </Notice>
+    );
+  }
+  return (
+    <ol className="relative space-y-0" aria-label="Order progress">
+      {steps.map((step, i) => {
+        const done = i < currentIndex || order.status === 'Delivered';
+        const current = i === currentIndex && order.status !== 'Delivered';
+        return (
+          <li key={step.status} className="relative flex gap-4 pb-6 last:pb-0" aria-current={current ? 'step' : undefined}>
+            {i < steps.length - 1 && (
+              <span className={`absolute left-[13px] top-7 h-[calc(100%-1.75rem)] w-px ${done ? 'bg-olive' : 'bg-line'}`} aria-hidden="true" />
+            )}
+            <span
+              className={`relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full border text-xs font-semibold ${
+                done ? 'border-olive bg-olive text-white' : current ? 'border-walnut bg-ivory text-walnut ring-4 ring-sand' : 'border-line bg-ivory text-muted'
+              }`}
+            >
+              {done ? <Check className="h-4 w-4" aria-hidden="true" /> : i + 1}
+            </span>
+            <div className="pt-0.5">
+              <p className={`text-[15px] ${current ? 'font-semibold text-ink' : done ? 'text-ink' : 'text-muted'}`}>
+                {step.label}
+                <span className="sr-only">{done ? ' — done' : current ? ' — current step' : ' — upcoming'}</span>
+              </p>
+              {current && <p className="mt-0.5 text-sm text-muted">{step.help}</p>}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+};
 
-  const handleTrackOrder = async (e) => {
-    e.preventDefault();
+const PayButton = ({ order }) => {
+  const payment = nextPayment(order);
+  const [paying, setPaying] = useState(false);
+  const [error, setError] = useState('');
+  if (!payment) return null;
 
-    if (!orderId.trim()) {
-      setError('Please enter an order ID');
-      return;
-    }
-
+  const pay = async () => {
+    setPaying(true);
+    setError('');
     try {
-      setLoading(true);
-      setError(null);
-      setSearched(true);
-
-      const data = await orderApi.trackOrder(orderId);
-      setOrderData(data);
+      await startPayment(order.id, payment.type);
     } catch (err) {
       setError(err.message);
-      setOrderData(null);
-    } finally {
-      setLoading(false);
+      setPaying(false);
     }
   };
+  return (
+    <div className="space-y-3">
+      <Button onClick={pay} loading={paying}>{payment.label} · {formatPrice(payment.amount)}</Button>
+      {error && <Notice tone="error">{error}</Notice>}
+    </div>
+  );
+};
 
-
-  const getStatusIndex = (status) => {
-    if (status === 'Rejected') return -1;
-    return orderStatuses.findIndex(s => s.key === status);
-  };
-
-  const currentStatusIndex = orderData ? getStatusIndex(orderData.status) : -1;
+const OrderPanel = ({ order, defaultOpen = false }) => {
+  const [open, setOpen] = useState(defaultOpen);
+  const paid = order.payments.filter((p) => p.status === 'Completed').reduce((s, p) => s + p.amount, 0);
+  const panelId = `order-${order.orderNumber}`;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-cyan-50/20 to-sky-50/10 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800 py-12">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-bold text-slate-900 dark:text-slate-100 mb-4">
-            Track Your Order
-          </h1>
-          <p className="text-lg text-slate-600 dark:text-slate-400">
-            Enter your order ID to check the status of your order
-          </p>
+    <article className="overflow-hidden rounded-xl border border-line bg-white">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls={panelId}
+        className="flex w-full items-center gap-4 p-4 text-left hover:bg-ivory sm:p-5"
+      >
+        <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-md bg-card">
+          {order.image ? <img src={imageSrc(order.image, 160)} alt="" className="h-full w-full object-cover" /> : <ImageOff className="h-6 w-6 stroke-1 text-muted" aria-hidden="true" />}
         </div>
-
-        {/* Search Form */}
-        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 p-6 md:p-8 mb-8">
-          <form onSubmit={handleTrackOrder} className="flex flex-col sm:flex-row gap-4">
-            <input
-              type="text"
-              value={orderId}
-              onChange={(e) => setOrderId(e.target.value)}
-              placeholder="Enter your Order ID (e.g., ORD-12345)"
-              className="flex-1 px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition-all duration-200"
-            />
-            <Button
-              type="submit"
-              variant="primary"
-              size="large"
-              loading={loading}
-              disabled={loading}
-              className="bg-gradient-to-r from-cyan-400 to-sky-400 hover:from-cyan-500 hover:to-sky-500 shadow-lg shadow-cyan-400/30"
-            >
-              Track Order
-            </Button>
-          </form>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-heading text-lg font-medium">{order.productName}</p>
+          <p className="text-sm text-muted">{order.orderNumber} · {formatDate(order.createdAt)}</p>
         </div>
+        <StatusBadge status={order.status} className="hidden sm:inline-flex" />
+        <ChevronDown className={`h-5 w-5 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
 
-        {/* Loading State */}
-        {loading && (
-          <div className="flex justify-center py-12">
-            <Loader size="large" text="Tracking your order..." />
+      {open && (
+        <div id={panelId} className="grid gap-8 border-t border-line p-5 sm:p-6 md:grid-cols-[1fr_280px]">
+          <div>
+            <StatusBadge status={order.status} className="mb-5 sm:hidden" />
+            <Timeline order={order} />
           </div>
-        )}
-
-        {/* Error State */}
-        {error && searched && !loading && (
-          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 p-8">
-            <ErrorState
-              message={error}
-              onRetry={() => handleTrackOrder({ preventDefault: () => { } })}
-            />
-          </div>
-        )}
-
-        {/* Order Details */}
-        {orderData && !loading && (
-          <div className="space-y-6">
-            {/* Order Info Card */}
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 p-6 md:p-8">
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-                    Order #{orderData.orderId || orderData.id}
-                  </h2>
-                  <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-                    Placed on {orderData.createdAt ? new Date(orderData.createdAt).toLocaleDateString() : 'N/A'}
-                  </p>
-                </div>
-                <div className={`px-4 py-2 rounded-full font-semibold text-sm ${orderData.status === 'Completed'
-                  ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
-                  : orderData.status === 'Rejected'
-                    ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
-                    : 'bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-400'
-                  }`}>
-                  {orderData.status}
-                </div>
-              </div>
-
-              {/* Customer Details */}
-              {orderData.customerName && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-6 border-t border-slate-200 dark:border-slate-700">
-                  <div>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">Customer Name</p>
-                    <p className="font-medium text-slate-900 dark:text-slate-100">{orderData.customerName}</p>
-                  </div>
-                  {orderData.customerEmail && (
-                    <div>
-                      <p className="text-sm text-slate-600 dark:text-slate-400">Email</p>
-                      <p className="font-medium text-slate-900 dark:text-slate-100">{orderData.customerEmail}</p>
-                    </div>
-                  )}
-                  {orderData.customerPhone && (
-                    <div>
-                      <p className="text-sm text-slate-600 dark:text-slate-400">Phone</p>
-                      <p className="font-medium text-slate-900 dark:text-slate-100">{orderData.customerPhone}</p>
-                    </div>
-                  )}
-                  {orderData.deliveryAddress && (
-                    <div>
-                      <p className="text-sm text-slate-600 dark:text-slate-400">Delivery Address</p>
-                      <p className="font-medium text-slate-900 dark:text-slate-100">{orderData.deliveryAddress}</p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Production Progress & Photos (for custom orders under production) */}
-            {orderData.productionRecord && (
-              <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 p-6 md:p-8">
-                <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-4">Production Progress</h3>
-
-                {/* Progress bar */}
-                <div className="mb-4">
-                  <div className="flex justify-between text-sm mb-2">
-                    <span className="text-slate-600 dark:text-slate-400">Progress</span>
-                    <span className="font-semibold text-cyan-600">{orderData.productionRecord.progressPercentage || 0}%</span>
-                  </div>
-                  <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-3">
-                    <div
-                      className="bg-gradient-to-r from-cyan-400 to-sky-400 h-3 rounded-full transition-all duration-500"
-                      style={{ width: `${orderData.productionRecord.progressPercentage || 0}%` }}
-                    />
-                  </div>
-                </div>
-
-                {orderData.productionRecord.workInstructions && (
-                  <div className="bg-slate-50 dark:bg-slate-900 rounded-lg p-4 mb-4">
-                    <p className="text-sm font-medium text-slate-700 dark:text-slate-300">Work Details</p>
-                    <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">{orderData.productionRecord.workInstructions}</p>
-                  </div>
-                )}
-
-                {/* Production Photos */}
-                {orderData.productionRecord.photos && orderData.productionRecord.photos.length > 0 && (
-                  <div>
-                    <p className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-3">Production Photos</p>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                      {orderData.productionRecord.photos.map((photo, idx) => (
-                        <img
-                          key={idx}
-                          src={resolveImageUrl(photo.url)}
-                          alt={`Production update ${idx + 1}`}
-                          className="w-full h-32 object-cover rounded-lg border border-slate-200 dark:border-slate-700"
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Payment Info & Final Payment Button */}
-            {orderData.isCustom && (
-              <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 p-6 md:p-8">
-                <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-4">Payment Details</h3>
-                <div className="space-y-3">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-600 dark:text-slate-400">Total Price</span>
-                    <span className="font-medium">ETB {orderData.totalPrice ? Number(orderData.totalPrice).toLocaleString() : '—'}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-600 dark:text-slate-400">Deposit Paid</span>
-                    <span className="font-medium text-green-600">ETB {orderData.depositAmount ? Number(orderData.depositAmount).toLocaleString() : '—'}</span>
-                  </div>
-                  <div className="flex justify-between text-sm font-bold border-t pt-2">
-                    <span>Remaining</span>
-                    <span className="text-amber-600">
-                      ETB {orderData.totalPrice && orderData.depositAmount
-                        ? (Number(orderData.totalPrice) - Number(orderData.depositAmount)).toLocaleString()
-                        : '—'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Pay Remaining button when production is complete */}
-                {orderData.status === 'Completed' && (
-                  <div className="mt-6 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
-                    <p className="text-sm text-amber-800 dark:text-amber-300 mb-3">Production is complete! Pay the remaining amount to proceed to delivery.</p>
-                    <Button
-                      variant="primary"
-                      size="large"
-                      className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600"
-                      onClick={() => navigate(`/payment/initialize?orderId=${orderData.id}&type=final`)}
-                    >
-                      Pay Remaining ETB {orderData.totalPrice && orderData.depositAmount
-                        ? (Number(orderData.totalPrice) - Number(orderData.depositAmount)).toLocaleString()
-                        : ''}
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Status Timeline */}
-            {orderData.status !== 'Cancelled' ? (
-              <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 p-6 md:p-8">
-                <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-8">
-                  Order Progress
-                </h3>
-
-                <div className="relative">
-                  {/* Progress Line */}
-                  <div className="absolute left-6 top-0 bottom-0 w-0.5 bg-slate-200 dark:bg-slate-700" />
-                  <div
-                    className="absolute left-6 top-0 w-0.5 bg-gradient-to-b from-cyan-400 to-sky-400 transition-all duration-500"
-                    style={{ height: `${(currentStatusIndex / (orderStatuses.length - 1)) * 100}%` }}
-                  />
-
-                  {/* Status Steps */}
-                  <div className="space-y-8">
-                    {orderStatuses.map((status, index) => {
-                      const isCompleted = index <= currentStatusIndex;
-                      const isCurrent = index === currentStatusIndex;
-
-                      return (
-                        <div key={status.key} className="relative flex items-start gap-4">
-                          {/* Icon */}
-                          <div className={`relative z-10 flex items-center justify-center w-12 h-12 rounded-full border-4 transition-all duration-300 ${isCompleted
-                            ? 'bg-gradient-to-br from-cyan-400 to-sky-400 border-white dark:border-slate-900 shadow-lg'
-                            : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600'
-                            }`}>
-                            <span className="text-xl">{status.icon}</span>
-                          </div>
-
-                          {/* Content */}
-                          <div className="flex-1 pt-2">
-                            <h4 className={`text-lg font-semibold ${isCompleted
-                              ? 'text-slate-900 dark:text-slate-100'
-                              : 'text-slate-500 dark:text-slate-400'
-                              }`}>
-                              {status.label}
-                            </h4>
-                            {isCurrent && (
-                              <p className="text-sm text-cyan-600 dark:text-cyan-400 mt-1 font-medium">
-                                Current Status
-                              </p>
-                            )}
-                          </div>
-
-                          {/* Checkmark */}
-                          {isCompleted && !isCurrent && (
-                            <div className="text-green-500">
-                              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                              </svg>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              /* Cancelled Status */
-              <div className="bg-red-50 dark:bg-red-900/20 rounded-xl border-2 border-red-200 dark:border-red-800 p-8 text-center">
-                <div className="text-6xl mb-4">❌</div>
-                <h3 className="text-2xl font-bold text-red-700 dark:text-red-400 mb-2">
-                  Order Cancelled
-                </h3>
-                <p className="text-red-600 dark:text-red-400">
-                  This order has been cancelled. Please contact support for more information.
-                </p>
-              </div>
+          <div className="space-y-5">
+            <dl className="space-y-2 text-[15px]">
+              <div className="flex justify-between gap-3"><dt className="text-muted">Quantity</dt><dd>{order.quantity}</dd></div>
+              {order.selectedFinish && <div className="flex justify-between gap-3"><dt className="text-muted">Finish</dt><dd>{order.selectedFinish}</dd></div>}
+              {order.selectedSize && <div className="flex justify-between gap-3"><dt className="text-muted">Size</dt><dd>{order.selectedSize}</dd></div>}
+              <div className="flex justify-between gap-3"><dt className="text-muted">Total</dt><dd className="font-semibold">{formatPrice(order.totalPrice, { onRequest: 'To be confirmed' })}</dd></div>
+              {paid > 0 && <div className="flex justify-between gap-3"><dt className="text-muted">Paid</dt><dd className="text-olive">{formatPrice(paid)}</dd></div>}
+            </dl>
+            <PayButton order={order} />
+            {order.productSlug && (
+              <Link to={`/products/${order.productSlug}`} className="inline-block text-[15px] font-medium text-walnut underline underline-offset-4">
+                View the piece
+              </Link>
             )}
           </div>
-        )}
+        </div>
+      )}
+    </article>
+  );
+};
 
-        {/* Empty State */}
-        {!orderData && !loading && !error && searched && (
-          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 p-12 text-center">
-            <div className="text-6xl mb-4">📦</div>
-            <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-2">
-              No Order Found
-            </h3>
-            <p className="text-slate-600 dark:text-slate-400">
-              Please check your order ID and try again
-            </p>
+/** Logged-in customers: their orders load straight away — no typing needed. */
+const MyOrders = ({ highlight }) => {
+  const [state, setState] = useState({ orders: null, error: null });
+
+  useEffect(() => {
+    let active = true;
+    orderApi
+      .getOrders()
+      .then((res) => {
+        const list = res?.data?.orders || res?.orders || (Array.isArray(res) ? res : []);
+        if (active) setState({ orders: list.map(normalize), error: null });
+      })
+      .catch((error) => active && setState({ orders: [], error }));
+    return () => { active = false; };
+  }, []);
+
+  const { active, past } = useMemo(() => {
+    const list = state.orders || [];
+    return {
+      active: list.filter((o) => ACTIVE_STATUSES.includes(o.status)),
+      past: list.filter((o) => !ACTIVE_STATUSES.includes(o.status)),
+    };
+  }, [state.orders]);
+
+  if (state.orders === null) return <Spinner label="Loading your orders…" />;
+  if (state.error) return <Notice tone="error" title="We couldn't load your orders">{state.error.message}</Notice>;
+  if (!state.orders.length) {
+    return (
+      <EmptyState icon={PackageSearch} title="No orders yet" action={<Button to="/shop">Browse the collection</Button>}>
+        When you order a piece, you'll follow every step here — from the workshop to your door.
+      </EmptyState>
+    );
+  }
+
+  const openFirst = (o, i) => (highlight ? o.orderNumber === highlight : i === 0);
+
+  return (
+    <div className="space-y-10">
+      {active.length > 0 && (
+        <section aria-labelledby="active-title">
+          <h2 id="active-title" className="mb-4 text-xl">In progress</h2>
+          <div className="space-y-4">
+            {active.map((o, i) => <OrderPanel key={o.id} order={o} defaultOpen={openFirst(o, i)} />)}
           </div>
-        )}
-      </div>
+        </section>
+      )}
+      {past.length > 0 && (
+        <section aria-labelledby="past-title">
+          <h2 id="past-title" className="mb-4 text-xl">Past orders</h2>
+          <div className="space-y-4">
+            {past.map((o) => <OrderPanel key={o.id} order={o} defaultOpen={highlight === o.orderNumber || (!active.length && o === past[0])} />)}
+          </div>
+        </section>
+      )}
     </div>
+  );
+};
+
+const OrderTracking = () => {
+  const { isAuthenticated, user } = useAuth();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const highlight = searchParams.get('order') || '';
+  usePageTitle('My orders');
+
+  // Every order belongs to a customer account, so orders are only shown after logging in.
+  // The login page sends the customer straight back here (keeping ?order=… so it opens that order).
+  if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location }} />;
+
+  return (
+    <Container className="max-w-4xl py-10 sm:py-14">
+      <Eyebrow>{`Hi, ${(user?.fullName || '').split(' ')[0] || 'there'}`}</Eyebrow>
+      <h1 className="mb-2 mt-3 text-[34px] leading-tight tracking-[-1.2px] sm:text-[40px]">My orders</h1>
+      <p className="mb-8 max-w-xl text-muted">
+        Follow each piece from the workshop to your door. We will also call you before delivery.
+      </p>
+      <MyOrders highlight={highlight} />
+      <p className="mt-10 text-sm text-muted">
+        Questions about an order? <a href="#contact" className="font-medium text-walnut underline underline-offset-4">Contact us</a> — we're happy to help.
+      </p>
+    </Container>
   );
 };
 
